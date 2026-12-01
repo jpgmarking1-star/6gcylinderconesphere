@@ -1,0 +1,2745 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>초등 6학년 2학기 수학 - 원기둥, 원뿔, 구 (원테이크 3D)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+        .title-font {
+            font-family: 'Jua', sans-serif;
+        }
+        #stage-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .label-tag {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            transition: opacity 0.15s;
+            z-index: 30;
+        }
+        @keyframes pulse-bounce {
+            0%, 100% { transform: translate(-50%, -100%) scale(1); }
+            50% { transform: translate(-50%, -108%) scale(1.05); }
+        }
+        .axis-spin-btn {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            animation: pulse-bounce 1.5s infinite ease-in-out;
+            z-index: 32;
+        }
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-sky-50 text-slate-800 h-screen w-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-white/95 backdrop-blur-md shadow-sm px-4 py-2.5 flex items-center justify-between z-40 border-b border-sky-100">
+        <div class="flex items-center gap-2">
+            <span class="bg-sky-500 text-white text-xs font-bold px-2.5 py-1 rounded-full">6학년 2학기 6단원</span>
+            <h1 class="title-font text-xl md:text-2xl text-slate-800 tracking-wide">원기둥, 원뿔, 구 탐험대</h1>
+        </div>
+        <button id="btn-home" onclick="goHome()" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs md:text-sm font-bold px-3 py-1.5 rounded-lg transition flex items-center gap-1 shadow-sm">
+            <span>🏠</span> 처음으로
+        </button>
+    </header>
+
+    <!-- 메인 원테이크 무대 영역 -->
+    <main id="stage-container" class="relative flex-1 w-full h-full overflow-hidden bg-gradient-to-b from-slate-50 via-sky-50 to-blue-100">
+
+        <!-- 1. 시작 화면 오버레이 (도형 선택) -->
+        <div id="start-screen" class="absolute inset-0 z-30 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-sky-100/95 via-blue-50/95 to-indigo-100/95 backdrop-blur-sm">
+            <div class="text-center mb-8 max-w-lg">
+                <h2 class="title-font text-3xl md:text-4xl text-sky-900 mb-3">어떤 입체도형을 만들어 볼까요?</h2>
+                <p class="text-slate-600 text-sm md:text-base">평면도형을 직접 그리고 회전축을 중심으로 돌려<br>입체도형과 전개도, 구성 요소를 한 화면에서 알아봅시다!</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 w-full max-w-4xl px-2">
+                <!-- 원기둥 카드 -->
+                <button onclick="selectShape('cylinder')" class="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl border-2 border-transparent hover:border-sky-400 transition-all duration-300 flex flex-col items-center text-center transform hover:-translate-y-1">
+                    <div class="w-24 h-24 rounded-full bg-sky-100 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <svg class="w-14 h-14 text-sky-600" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5">
+                            <ellipse cx="50" cy="25" rx="30" ry="12" fill="#bae6fd"/>
+                            <path d="M20 25 V75 A30 12 0 0 0 80 75 V25" fill="#e0f2fe"/>
+                            <ellipse cx="50" cy="25" rx="30" ry="12"/>
+                            <path d="M20 75 A30 12 0 0 0 80 75"/>
+                            <path d="M20 75 A30 12 0 0 1 80 75" stroke-dasharray="4 4"/>
+                        </svg>
+                    </div>
+                    <h3 class="title-font text-2xl text-slate-800 mb-1">원기둥</h3>
+                    <p class="text-xs text-slate-500">직사각형을 한 변을 기준으로<br>돌려 만들어요</p>
+                </button>
+
+                <!-- 원뿔 카드 -->
+                <button onclick="selectShape('cone')" class="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl border-2 border-transparent hover:border-amber-400 transition-all duration-300 flex flex-col items-center text-center transform hover:-translate-y-1">
+                    <div class="w-24 h-24 rounded-full bg-amber-100 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <svg class="w-14 h-14 text-amber-600" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5">
+                            <path d="M50 15 L20 75 A30 12 0 0 0 80 75 Z" fill="#fef3c7"/>
+                            <path d="M50 15 L20 75"/>
+                            <path d="M50 15 L80 75"/>
+                            <path d="M20 75 A30 12 0 0 0 80 75"/>
+                            <path d="M20 75 A30 12 0 0 1 80 75" stroke-dasharray="4 4"/>
+                        </svg>
+                    </div>
+                    <h3 class="title-font text-2xl text-slate-800 mb-1">원뿔</h3>
+                    <p class="text-xs text-slate-500">직각삼각형을 직각을 낀 변을<br>기준으로 돌려 만들어요</p>
+                </button>
+
+                <!-- 구 카드 -->
+                <button onclick="selectShape('sphere')" class="group bg-white rounded-2xl p-6 shadow-md hover:shadow-xl border-2 border-transparent hover:border-emerald-400 transition-all duration-300 flex flex-col items-center text-center transform hover:-translate-y-1">
+                    <div class="w-24 h-24 rounded-full bg-emerald-100 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                        <svg class="w-14 h-14 text-emerald-600" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="5">
+                            <circle cx="50" cy="50" r="32" fill="#d1fae5"/>
+                            <path d="M18 50 A32 12 0 0 0 82 50"/>
+                            <path d="M18 50 A32 12 0 0 1 82 50" stroke-dasharray="4 4"/>
+                        </svg>
+                    </div>
+                    <h3 class="title-font text-2xl text-slate-800 mb-1">구</h3>
+                    <p class="text-xs text-slate-500">반원을 지름을 기준으로<br>돌려 만들어요</p>
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. 상단 통합 상태 & 컨트롤 바 (원테이크 공용) -->
+        <div id="hud-bar" class="hidden absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="bg-white/95 backdrop-blur px-3.5 py-2 rounded-xl shadow-md border border-sky-200 flex items-center gap-2 pointer-events-auto">
+                <span id="step-badge" class="bg-sky-600 text-white text-xs font-bold px-2 py-0.5 rounded">1단계</span>
+                <p id="instruction-text" class="text-xs md:text-sm font-bold text-slate-800">화면을 드래그하여 도형을 그려보세요!</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+                <!-- 평면도형 회전 각도 표시 및 초기화 -->
+                <div id="plane-rotate-controls" class="hidden flex items-center gap-1.5 bg-white/95 backdrop-blur px-2.5 py-1 rounded-xl shadow-md border border-indigo-200">
+                    <span class="text-[11px] font-bold text-indigo-700">도형 각도</span>
+                    <span id="plane-angle-badge" class="bg-indigo-50 text-indigo-800 text-xs font-bold px-2 py-0.5 rounded-lg min-w-[42px] text-center">0°</span>
+                    <button onclick="resetPlaneRotation()" title="각도 0°로 초기화" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold px-2 py-0.5 rounded-lg transition">초기화</button>
+                </div>
+
+                <!-- 그리기/축선택 단계 버튼 -->
+                <button id="btn-redraw" onclick="resetDrawing()" class="hidden bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold px-3 py-1.5 rounded-xl shadow-md transition">
+                    ✏️ 다시 그리기
+                </button>
+
+                <!-- 3D 관찰 단계 버튼 -->
+                <div id="three-controls" class="hidden flex flex-wrap items-center gap-2">
+                    <button id="btn-unfold" onclick="toggleUnfold()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs md:text-sm font-bold px-3.5 py-1.5 rounded-xl shadow-md transition flex items-center gap-1.5">
+                        <span>📦</span> <span id="unfold-text">전개도 펼치기</span>
+                    </button>
+                    <button id="btn-parts" onclick="toggleParts()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs md:text-sm font-bold px-3.5 py-1.5 rounded-xl shadow-md transition flex items-center gap-1.5">
+                        <span>🏷️</span> <span id="parts-text">구성요소 보이기</span>
+                    </button>
+                    <button onclick="replaySpin()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs md:text-sm font-bold px-3 py-1.5 rounded-xl shadow-md transition">
+                        🔄 다시 돌리기
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 원뿔 빗면 회전 시 교육 안내 카드 -->
+        <div id="not-cone-alert" class="hidden absolute top-16 left-1/2 transform -translate-x-1/2 z-30 w-11/12 max-w-md bg-rose-50/95 backdrop-blur-md border-2 border-rose-400 rounded-2xl p-4 shadow-xl text-center">
+            <div class="flex items-center justify-center gap-1.5 text-rose-700 font-bold text-base mb-1">
+                <span>⚠️</span>
+                <span>이것은 원뿔이 아니에요!</span>
+            </div>
+            <p class="text-slate-700 text-xs md:text-sm leading-relaxed mb-3">
+                직각삼각형에서 <strong class="text-rose-600 underline">직각을 낀 한 변</strong>을 회전축으로 한 바퀴 돌려야만 원뿔이 나옵니다.<br>
+                <span class="text-slate-500 text-xs">(빗면을 축으로 돌리면 원뿔 2개가 밑면을 맞댄 모양이 돼요)</span>
+            </p>
+            <button onclick="backToAxisSelect()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow transition">
+                🔄 직각을 낀 변으로 다시 선택하기
+            </button>
+        </div>
+
+        <!-- 3. 단일 3D & 2D 오버레이 통합 캔버스 영역 -->
+        <div id="three-container" class="absolute inset-0 w-full h-full"></div>
+        <canvas id="draw-canvas" class="absolute inset-0 w-full h-full z-10 pointer-events-auto"></canvas>
+
+        <!-- 파워포인트 스타일 평면도형 원형 회전 손잡이 (꾹 누르고 드래그하여 회전) -->
+        <div id="ppt-rotate-handle" title="꾹 누르고 드래그하여 도형 회전" class="hidden absolute z-30 w-7 h-7 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white hover:bg-indigo-50 border-2 border-indigo-500 text-indigo-600 shadow-md flex items-center justify-center cursor-grab active:cursor-grabbing select-none">
+            <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/>
+                <path d="M21 3v5h-5"/>
+            </svg>
+        </div>
+
+        <!-- 축 위에 직접 뜨는 작은 '회전하기' 버튼 -->
+        <button id="btn-axis-spin" onclick="start3DSpin()" class="hidden axis-spin-btn bg-rose-500 hover:bg-rose-600 active:scale-95 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-lg border-2 border-white flex items-center gap-1 cursor-pointer">
+            <span>🔄</span>
+            <span>회전하기</span>
+        </button>
+
+        <!-- 3D 구성요소 HTML 라벨 오버레이 -->
+        <div id="labels-container" class="absolute inset-0 pointer-events-none overflow-hidden z-30"></div>
+
+        <!-- 오른쪽 관찰 패널: 앞/옆/위 시점 보기 & 밑면/옆면 색칠 강조 -->
+        <div id="right-inspect-panel" class="hidden absolute top-16 right-3 z-20 w-48 md:w-52 bg-white/95 backdrop-blur rounded-2xl shadow-md border border-sky-200 p-3 flex flex-col gap-2.5 pointer-events-auto">
+            <!-- 앞, 옆, 위 시점 선택 -->
+            <div>
+                <div class="text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1">
+                    <span>👀</span> <span>보는 방향</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1">
+                    <button id="btn-view-front" onclick="setCameraView('front')" class="view-btn bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-bold py-1.5 rounded-lg transition">앞</button>
+                    <button id="btn-view-side" onclick="setCameraView('side')" class="view-btn bg-slate-100 hover:bg-sky-100 text-slate-700 text-xs font-bold py-1.5 rounded-lg transition">옆</button>
+                    <button id="btn-view-top" onclick="setCameraView('top')" class="view-btn bg-slate-100 hover:bg-sky-100 text-slate-700 text-xs font-bold py-1.5 rounded-lg transition">위</button>
+                </div>
+                <p id="view-shape-hint" class="text-[11px] text-sky-800 font-bold mt-1.5 bg-sky-50 border border-sky-100 px-2 py-1.5 rounded-lg text-center leading-snug">
+                    앞·옆·위를 눌러 모양 확인
+                </p>
+            </div>
+
+            <!-- 구성요소 색칠 강조 체크박스 -->
+            <div class="border-t border-slate-100 pt-2">
+                <div class="text-xs font-bold text-slate-700 mb-1 flex items-center gap-1">
+                    <span>🎨</span> <span>구성요소 강조</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label id="row-chk-base" class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer hover:bg-pink-50 px-1.5 py-1 rounded-lg transition">
+                        <input id="chk-highlight-base" type="checkbox" onchange="toggleHighlight()" class="w-4 h-4 accent-pink-500 rounded cursor-pointer">
+                        <span class="w-2.5 h-2.5 rounded-full bg-pink-500 inline-block"></span>
+                        <span>밑면 강조</span>
+                    </label>
+                    <label id="row-chk-side" class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer hover:bg-violet-50 px-1.5 py-1 rounded-lg transition">
+                        <input id="chk-highlight-side" type="checkbox" onchange="toggleHighlight()" class="w-4 h-4 accent-violet-600 rounded cursor-pointer">
+                        <span class="w-2.5 h-2.5 rounded-full bg-violet-600 inline-block"></span>
+                        <span id="lbl-chk-side">옆면 강조</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 오른쪽 하단 스택: 치수 안내 카드 (위) + 수치로 만들기 패널 (아래) -->
+        <div id="right-bottom-stack" class="hidden absolute bottom-3 right-3 z-20 w-48 md:w-52 flex flex-col gap-2 pointer-events-none">
+            <!-- 수치로 만들기 치수 안내 카드 (원주율 = 3.14) -->
+            <div id="numeric-measure-card" class="hidden w-full bg-white/95 backdrop-blur rounded-2xl shadow-md border-2 border-sky-300 p-2.5 pointer-events-auto">
+                <div class="flex items-center justify-between border-b border-sky-100 pb-1 mb-1.5">
+                    <span id="measure-card-title" class="text-[11px] font-bold text-sky-900 flex items-center gap-1">
+                        <span>📏</span> <span>입체도형의 치수</span>
+                    </span>
+                    <span class="text-[10px] font-bold bg-sky-100 text-sky-700 px-1.5 py-0.5 rounded">원주율 3.14</span>
+                </div>
+                <div id="measure-card-body" class="flex flex-col gap-1 text-[11px] text-slate-700">
+                    <!-- 동적 생성 -->
+                </div>
+            </div>
+
+            <!-- 미니 수치 입력 패널 -->
+            <div id="numeric-input-panel" class="w-full bg-white/95 backdrop-blur rounded-2xl shadow-md border border-sky-200 p-2.5 pointer-events-auto">
+                <div class="text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                    <span>📏 수치로 만들기</span>
+                    <span class="text-[10px] text-slate-400 font-normal">단위: cm</span>
+                </div>
+                <div class="flex flex-col gap-1.5 text-xs">
+                    <div class="flex items-center justify-between gap-1.5">
+                        <label for="input-radius" class="text-slate-600 font-medium whitespace-nowrap">반지름</label>
+                        <input id="input-radius" type="number" step="0.5" min="1" max="5" value="2" onkeydown="if(event.key==='Enter') buildFromNumbers()" class="w-20 px-2 py-1 text-right font-bold text-slate-800 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-sky-500">
+                    </div>
+                    <div id="input-height-row" class="flex items-center justify-between gap-1.5">
+                        <label for="input-height" class="text-slate-600 font-medium whitespace-nowrap">높이</label>
+                        <input id="input-height" type="number" step="0.5" min="1" max="7" value="4" onkeydown="if(event.key==='Enter') buildFromNumbers()" class="w-20 px-2 py-1 text-right font-bold text-slate-800 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:border-sky-500">
+                    </div>
+                    <button onclick="buildFromNumbers()" class="mt-1 w-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-white text-xs font-bold py-1.5 rounded-xl shadow-sm transition">
+                        ✨ 입체도형 만들기
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 회전 타임바 (속도 조절 및 진행 상황 앞뒤 이동) -->
+        <div id="spin-timeline-bar" class="hidden absolute bottom-12 left-3 right-52 sm:right-56 md:right-60 max-w-2xl z-20 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-amber-200 px-3 py-2 flex flex-wrap items-center gap-2 pointer-events-auto">
+            <button id="btn-spin-play" onclick="toggleSpinPlay()" class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl shadow-sm transition flex items-center gap-1 whitespace-nowrap">
+                <span id="spin-play-icon">⏸️</span>
+                <span id="spin-play-text">일시정지</span>
+            </button>
+
+            <div class="flex-1 min-w-[100px] flex items-center gap-2">
+                <input id="spin-scrubber" type="range" min="0" max="360" step="1" value="0" oninput="onSpinScrub(this.value)" class="w-full h-2 bg-amber-100 rounded-lg appearance-none cursor-pointer accent-amber-500">
+                <span id="spin-angle-label" class="text-xs font-bold text-slate-700 tabular-nums w-10 text-right whitespace-nowrap">0°</span>
+            </div>
+
+            <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200" title="회전 속도 조절">
+                <span class="text-[10px] font-bold text-slate-500 px-1.5 hidden sm:inline">속도</span>
+                <button id="btn-speed-0.5" onclick="setSpinSpeed(0.5)" class="speed-btn text-[11px] font-bold px-2 py-0.5 rounded-lg text-slate-600 hover:bg-white transition">0.5×</button>
+                <button id="btn-speed-1" onclick="setSpinSpeed(1)" class="speed-btn text-[11px] font-bold px-2 py-0.5 rounded-lg bg-amber-500 text-white shadow-sm transition">1×</button>
+                <button id="btn-speed-2" onclick="setSpinSpeed(2)" class="speed-btn text-[11px] font-bold px-2 py-0.5 rounded-lg text-slate-600 hover:bg-white transition">2×</button>
+            </div>
+        </div>
+
+        <!-- 하단 조작 안내 팁 -->
+        <div id="bottom-tip" class="hidden absolute bottom-3 left-3 md:left-1/2 md:transform md:-translate-x-1/2 z-20 bg-slate-800/85 backdrop-blur text-white px-3.5 py-1.5 rounded-full shadow-lg text-[11px] md:text-xs pointer-events-none max-w-[calc(100%-14rem)] md:max-w-xl truncate">
+            안내 메시지
+        </div>
+
+    </main>
+
+    <!-- 커스텀 알림 토스트 (alert 대체) -->
+    <div id="toast-msg" class="hidden fixed top-16 left-1/2 transform -translate-x-1/2 z-50 bg-slate-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-xl transition-opacity duration-300">
+        메시지 내용
+    </div>
+
+    <script>
+        // ==========================================
+        // 전역 상태 관리 변수
+        // ==========================================
+        let currentShapeType = null; // 'cylinder' | 'cone' | 'sphere'
+        let appState = 'START'; // 'START' | 'DRAWING' | 'SELECT_AXIS' | 'SPINNING' | 'INSPECTING'
+
+        // 2D 드로잉 & 평면도형 회전 관련 변수
+        const drawCanvas = document.getElementById('draw-canvas');
+        const drawCtx = drawCanvas.getContext('2d');
+        let isDrawing = false;
+        let dragStart = { x: 0, y: 0 };
+        let dragEnd = { x: 0, y: 0 };
+        let drawnRect = null; // { x, y, w, h } 화면 픽셀 좌표
+        let previewSpec = null; // { cx, cy, w3, h3 } 월드 좌표 기준 평면도형 크기/중심
+        let planeAngle = 0; // 회전축 설정 전 평면도형의 회전 각도 (라디안)
+        let planeFillMesh = null; // 평면도형 본체 메쉬 (드래그 회전 판정용)
+        let pptRotateAnchorObj = null; // 파워포인트 스타일 상단 회전 손잡이 기준점
+        let isRotatingPlane = false;
+        let rotateDragStartPointerAngle = 0;
+        let rotateDragStartPlaneAngle = 0;
+        let axisCandidates = [];
+        let selectedAxis = null;
+
+        // 3D Three.js 관련 변수
+        let scene, camera, renderer;
+        let gridHelper3D = null;
+        let previewGroup = null;
+        let axisHitMeshes = [];
+        let hoveredAxisId = null;
+
+        let shapeGroup = null;
+        let revolvingMesh = null;
+        let latheMesh = null;
+        let topCapMesh = null;
+        let bottomCapMesh = null;
+        let topHingeGroup = null;
+        let bottomHingeGroup = null;
+        let axisLine3D = null;
+        let partsGroup = null;
+        let partLabelsData = [];
+        let dynamicPartRefs = {};
+        let numericDimensionGroup = null;
+
+        // 도형의 월드 좌표 및 치수
+        let worldSpec = {
+            centerX: 0,
+            centerY: 0,
+            axisWorldAngleZ: 0,
+            radius: 2,
+            height: 4,
+            rxRatio: 1,
+            ryRatio: 2,
+            flipRadial: false,
+            isHypotenuse: false,
+            hypLength: 0,
+            hypAlt: 0,
+            hypFoot: 0
+        };
+
+        // '수치로 만들기'로 생성한 경우 정확한 cm 수치 저장 (원주율 = 3.14)
+        let numericSpec = {
+            active: false,
+            radiusCm: 2,
+            heightCm: 4
+        };
+
+        // 애니메이션 & 타임바 상태
+        let spinAngle = 0;
+        let isSpinPaused = false;
+        let spinSpeedMultiplier = 1;
+        let isUnfolded = false;
+        let unfoldProgress = 0;
+        let targetUnfold = 0;
+        let showParts = false;
+        let highlightBase = false;
+        let highlightSide = false;
+
+        // 카메라 초기 고정 뷰 및 부드러운 전환 상태
+        const INITIAL_CAM = { radius: 13, theta: 0, phi: Math.PI / 2 };
+        let cameraSpherical = { ...INITIAL_CAM };
+        let targetCameraSpherical = { ...INITIAL_CAM };
+        let currentCameraUpAngle = 0;
+        let targetCameraUpAngle = 0;
+        let isCameraTransitioning = false;
+        let isOrbiting = false;
+        let pointerDownPos = { x: 0, y: 0 };
+        let previousMousePosition = { x: 0, y: 0 };
+        const keysPressed = {};
+
+        // ==========================================
+        // 유틸리티 및 초기화 / 화면 전환 (원테이크 흐름)
+        // ==========================================
+        function formatNum(num) {
+            return Number(num.toFixed(2)).toString();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function goHome() {
+            appState = 'START';
+            currentShapeType = null;
+            isCameraTransitioning = false;
+            isRotatingPlane = false;
+            numericSpec.active = false;
+
+            document.getElementById('start-screen').classList.remove('hidden');
+            document.getElementById('hud-bar').classList.add('hidden');
+            document.getElementById('btn-home').classList.add('hidden');
+            document.getElementById('btn-axis-spin').classList.add('hidden');
+            document.getElementById('ppt-rotate-handle').classList.add('hidden');
+            document.getElementById('plane-rotate-controls').classList.add('hidden');
+            document.getElementById('not-cone-alert').classList.add('hidden');
+            document.getElementById('right-inspect-panel').classList.add('hidden');
+            document.getElementById('right-bottom-stack').classList.add('hidden');
+            document.getElementById('numeric-measure-card').classList.add('hidden');
+            document.getElementById('spin-timeline-bar').classList.add('hidden');
+            document.getElementById('bottom-tip').classList.add('hidden');
+
+            clear3DScene();
+            clearLabels();
+            drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+        }
+
+        function selectShape(type) {
+            currentShapeType = type;
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('hud-bar').classList.remove('hidden');
+            document.getElementById('btn-home').classList.remove('hidden');
+            document.getElementById('right-bottom-stack').classList.remove('hidden');
+
+            const heightRow = document.getElementById('input-height-row');
+            const baseRow = document.getElementById('row-chk-base');
+            const sideLbl = document.getElementById('lbl-chk-side');
+
+            document.getElementById('input-radius').value = type === 'sphere' ? '2.5' : '2';
+            document.getElementById('input-height').value = '4';
+
+            if (type === 'sphere') {
+                heightRow.classList.add('hidden');
+                baseRow.classList.add('hidden');
+                sideLbl.textContent = '굽은 면 강조';
+            } else {
+                heightRow.classList.remove('hidden');
+                baseRow.classList.remove('hidden');
+                sideLbl.textContent = '옆면 강조';
+            }
+
+            initThreeJS();
+            resetCameraSmoothly(true);
+            resetDrawing();
+        }
+
+        function resetDrawing() {
+            appState = 'DRAWING';
+            drawnRect = null;
+            previewSpec = null;
+            planeAngle = 0;
+            isRotatingPlane = false;
+            axisCandidates = [];
+            selectedAxis = null;
+            isUnfolded = false;
+            unfoldProgress = 0;
+            targetUnfold = 0;
+            showParts = false;
+            highlightBase = false;
+            highlightSide = false;
+            numericSpec.active = false;
+
+            document.getElementById('chk-highlight-base').checked = false;
+            document.getElementById('chk-highlight-side').checked = false;
+
+            clear3DScene();
+            clearLabels();
+
+            drawCanvas.style.pointerEvents = 'auto';
+            drawCanvas.classList.remove('hidden');
+
+            const shapeNames = {
+                'cylinder': '직사각형',
+                'cone': '직각삼각형',
+                'sphere': '반원'
+            };
+
+            document.getElementById('step-badge').textContent = '1단계: 그리기';
+            document.getElementById('step-badge').className = 'bg-sky-600 text-white text-xs font-bold px-2 py-0.5 rounded';
+            document.getElementById('instruction-text').textContent = `화면을 드래그해 ${shapeNames[currentShapeType]}을 그리거나 오른쪽 아래 수치를 입력하세요!`;
+
+            document.getElementById('btn-redraw').classList.add('hidden');
+            document.getElementById('three-controls').classList.add('hidden');
+            document.getElementById('right-inspect-panel').classList.add('hidden');
+            document.getElementById('numeric-measure-card').classList.add('hidden');
+            document.getElementById('spin-timeline-bar').classList.add('hidden');
+            document.getElementById('btn-axis-spin').classList.add('hidden');
+            document.getElementById('ppt-rotate-handle').classList.add('hidden');
+            document.getElementById('plane-rotate-controls').classList.add('hidden');
+            document.getElementById('not-cone-alert').classList.add('hidden');
+
+            const tip = document.getElementById('bottom-tip');
+            tip.textContent = '💡 드래그해서 그리거나 오른쪽 아래 수치로 바로 만들 수 있어요! (WASD: 시점 이동)';
+            tip.classList.remove('hidden');
+
+            if (gridHelper3D) gridHelper3D.visible = true;
+            resetCameraSmoothly(true);
+            resizeAll();
+            render2DCanvas();
+        }
+
+        function backToAxisSelect() {
+            if (!drawnRect) {
+                resetDrawing();
+                return;
+            }
+            appState = 'SELECT_AXIS';
+            selectedAxis = null;
+            hoveredAxisId = null;
+            isUnfolded = false;
+            unfoldProgress = 0;
+            targetUnfold = 0;
+            showParts = false;
+
+            clearLabels();
+            document.getElementById('not-cone-alert').classList.add('hidden');
+            document.getElementById('three-controls').classList.add('hidden');
+            document.getElementById('right-inspect-panel').classList.add('hidden');
+            document.getElementById('numeric-measure-card').classList.add('hidden');
+            document.getElementById('spin-timeline-bar').classList.add('hidden');
+            document.getElementById('btn-axis-spin').classList.add('hidden');
+            document.getElementById('plane-rotate-controls').classList.remove('hidden');
+            if (gridHelper3D) gridHelper3D.visible = true;
+
+            resetCameraSmoothly(false);
+            build3DPreviewAndAxes();
+            updatePlaneAngleUI();
+
+            document.getElementById('step-badge').textContent = '2단계: 회전축 선택';
+            document.getElementById('step-badge').className = 'bg-rose-500 text-white text-xs font-bold px-2 py-0.5 rounded';
+            document.getElementById('instruction-text').textContent = '직각을 낀 변(빨간 점선)을 회전축으로 선택해 보세요!';
+
+            const tip = document.getElementById('bottom-tip');
+            tip.textContent = '👉 직각을 낀 가로변 또는 세로변을 클릭하면 원뿔을 만들 수 있어요!';
+            tip.classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 2D 드로잉 및 파워포인트 스타일 평면도형 회전
+        // ==========================================
+        function getPointerPos(e) {
+            const rect = drawCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        drawCanvas.addEventListener('mousedown', onDrawStart);
+        drawCanvas.addEventListener('mousemove', onDrawMove);
+        drawCanvas.addEventListener('mouseup', onDrawEnd);
+        drawCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); onDrawStart(e); }, { passive: false });
+        drawCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); onDrawMove(e); }, { passive: false });
+        drawCanvas.addEventListener('touchend', (e) => { e.preventDefault(); onDrawEnd(e); }, { passive: false });
+
+        function onDrawStart(e) {
+            const pos = getPointerPos(e);
+            if (appState === 'DRAWING') {
+                isDrawing = true;
+                dragStart = pos;
+                dragEnd = pos;
+            }
+        }
+
+        function onDrawMove(e) {
+            if (appState === 'DRAWING' && isDrawing) {
+                dragEnd = getPointerPos(e);
+                render2DCanvas();
+            }
+        }
+
+        function onDrawEnd() {
+            if (appState === 'DRAWING' && isDrawing) {
+                isDrawing = false;
+                let w = Math.abs(dragEnd.x - dragStart.x);
+                let h = Math.abs(dragEnd.y - dragStart.y);
+
+                if (w < 35 || h < 35) {
+                    showToast('조금 더 크게 드래그해서 도형을 그려주세요!');
+                    render2DCanvas();
+                    return;
+                }
+
+                const x = Math.min(dragStart.x, dragEnd.x);
+                let y = Math.min(dragStart.y, dragEnd.y);
+
+                if (currentShapeType === 'sphere') {
+                    const centerY = y + h / 2;
+                    const r = Math.max(w, h / 2);
+                    w = r;
+                    h = r * 2;
+                    y = centerY - r;
+                }
+
+                drawnRect = { x, y, w, h };
+                planeAngle = 0;
+                appState = 'SELECT_AXIS';
+
+                drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+                drawCanvas.classList.add('hidden');
+                drawCanvas.style.pointerEvents = 'none';
+
+                build3DPreviewAndAxes();
+                updatePlaneAngleUI();
+
+                document.getElementById('step-badge').textContent = '2단계: 회전축 선택';
+                document.getElementById('step-badge').className = 'bg-rose-500 text-white text-xs font-bold px-2 py-0.5 rounded';
+                document.getElementById('instruction-text').textContent = '도형 위 손잡이(⟳)나 도형을 드래그해 회전하고, 빨간 점선(회전축)을 클릭하세요!';
+                document.getElementById('btn-redraw').classList.remove('hidden');
+                document.getElementById('plane-rotate-controls').classList.remove('hidden');
+
+                const tip = document.getElementById('bottom-tip');
+                tip.textContent = '👉 도형 위 회전 손잡이(⟳)로 각도를 바꾼 뒤, 빨간 점선(회전축)을 클릭해 보세요!';
+            }
+        }
+
+        function build3DPreviewAndAxes() {
+            clear3DScene();
+            previewGroup = new THREE.Group();
+            scene.add(previewGroup);
+            axisCandidates = [];
+            axisHitMeshes = [];
+
+            const topLeftW = screenToWorldAtZ0(drawnRect.x, drawnRect.y);
+            const botRightW = screenToWorldAtZ0(drawnRect.x + drawnRect.w, drawnRect.y + drawnRect.h);
+
+            const xMin = Math.min(topLeftW.x, botRightW.x);
+            const xMax = Math.max(topLeftW.x, botRightW.x);
+            const yMin = Math.min(topLeftW.y, botRightW.y);
+            const yMax = Math.max(topLeftW.y, botRightW.y);
+            const w3 = xMax - xMin;
+            const h3 = yMax - yMin;
+            const cx = (xMin + xMax) / 2;
+            const cy = (yMin + yMax) / 2;
+
+            previewSpec = { cx, cy, w3, h3 };
+            previewGroup.position.set(cx, cy, 0);
+            previewGroup.rotation.z = planeAngle;
+
+            const halfW = w3 / 2;
+            const halfH = h3 / 2;
+
+            const shape2D = new THREE.Shape();
+            let fillHex = 0x38bdf8;
+            let strokeHex = 0x0284c7;
+
+            if (currentShapeType === 'cylinder') {
+                shape2D.moveTo(-halfW, -halfH);
+                shape2D.lineTo(halfW, -halfH);
+                shape2D.lineTo(halfW, halfH);
+                shape2D.lineTo(-halfW, halfH);
+                shape2D.closePath();
+            } else if (currentShapeType === 'cone') {
+                fillHex = 0xfbbf24;
+                strokeHex = 0xd97706;
+                shape2D.moveTo(-halfW, halfH);
+                shape2D.lineTo(-halfW, -halfH);
+                shape2D.lineTo(halfW, -halfH);
+                shape2D.closePath();
+            } else {
+                fillHex = 0x34d399;
+                strokeHex = 0x059669;
+                const r = h3 / 2;
+                const segs = 48;
+                shape2D.moveTo(-halfW, -halfH);
+                for (let i = 0; i <= segs; i++) {
+                    const ang = -Math.PI / 2 + (Math.PI * i) / segs;
+                    shape2D.lineTo(-halfW + r * Math.cos(ang), r * Math.sin(ang));
+                }
+                shape2D.closePath();
+            }
+
+            const fillGeom = new THREE.ShapeGeometry(shape2D);
+            const fillMat = new THREE.MeshBasicMaterial({
+                color: fillHex,
+                transparent: true,
+                opacity: 0.45,
+                side: THREE.DoubleSide
+            });
+            planeFillMesh = new THREE.Mesh(fillGeom, fillMat);
+            previewGroup.add(planeFillMesh);
+
+            const outlinePts = shape2D.getPoints(48).map(p => new THREE.Vector3(p.x, p.y, 0.01));
+            const outlineGeom = new THREE.BufferGeometry().setFromPoints(outlinePts);
+            const outlineMat = new THREE.LineBasicMaterial({ color: strokeHex, linewidth: 2 });
+            previewGroup.add(new THREE.LineLoop(outlineGeom, outlineMat));
+
+            // 직각 표시 (원기둥, 원뿔)
+            if (currentShapeType === 'cylinder' || currentShapeType === 'cone') {
+                const sq = Math.min(w3, h3) * 0.14;
+                const rightAnglePts = [
+                    new THREE.Vector3(-halfW, -halfH + sq, 0.015),
+                    new THREE.Vector3(-halfW + sq, -halfH + sq, 0.015),
+                    new THREE.Vector3(-halfW + sq, -halfH, 0.015)
+                ];
+                previewGroup.add(new THREE.Line(
+                    new THREE.BufferGeometry().setFromPoints(rightAnglePts),
+                    new THREE.LineBasicMaterial({ color: 0x475569 })
+                ));
+            }
+
+            // 파워포인트 스타일 상단 원형 회전 손잡이 위치 및 연결선
+            const handleOffsetY = halfH + 0.65;
+            const handleStemPts = [
+                new THREE.Vector3(0, halfH, 0.015),
+                new THREE.Vector3(0, handleOffsetY, 0.015)
+            ];
+            previewGroup.add(new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(handleStemPts),
+                new THREE.LineBasicMaterial({ color: 0x6366f1 })
+            ));
+            pptRotateAnchorObj = new THREE.Object3D();
+            pptRotateAnchorObj.position.set(0, handleOffsetY, 0.02);
+            previewGroup.add(pptRotateAnchorObj);
+
+            // 회전축 후보 생성 (로컬 좌표 기준)
+            const pad = 0.55;
+            if (currentShapeType === 'cylinder') {
+                axisCandidates = [
+                    {
+                        id: 'left', orientation: 'vertical', side: 'left',
+                        localP1: new THREE.Vector3(-halfW, -halfH - pad, 0.02),
+                        localP2: new THREE.Vector3(-halfW, halfH + pad, 0.02),
+                        midLocal: new THREE.Vector3(-halfW, 0, 0.02),
+                        anchorLocal: new THREE.Vector3(-halfW, 0, 0),
+                        btnAnchorLocal: new THREE.Vector3(-halfW, halfH + pad + 0.15, 0.02)
+                    },
+                    {
+                        id: 'right', orientation: 'vertical', side: 'right',
+                        localP1: new THREE.Vector3(halfW, -halfH - pad, 0.02),
+                        localP2: new THREE.Vector3(halfW, halfH + pad, 0.02),
+                        midLocal: new THREE.Vector3(halfW, 0, 0.02),
+                        anchorLocal: new THREE.Vector3(halfW, 0, 0),
+                        btnAnchorLocal: new THREE.Vector3(halfW, halfH + pad + 0.15, 0.02)
+                    },
+                    {
+                        id: 'top', orientation: 'horizontal', side: 'top',
+                        localP1: new THREE.Vector3(-halfW - pad, halfH, 0.02),
+                        localP2: new THREE.Vector3(halfW + pad, halfH, 0.02),
+                        midLocal: new THREE.Vector3(0, halfH, 0.02),
+                        anchorLocal: new THREE.Vector3(0, halfH, 0),
+                        btnAnchorLocal: new THREE.Vector3(halfW + pad + 0.25, halfH, 0.02)
+                    },
+                    {
+                        id: 'bottom', orientation: 'horizontal', side: 'bottom',
+                        localP1: new THREE.Vector3(-halfW - pad, -halfH, 0.02),
+                        localP2: new THREE.Vector3(halfW + pad, -halfH, 0.02),
+                        midLocal: new THREE.Vector3(0, -halfH, 0.02),
+                        anchorLocal: new THREE.Vector3(0, -halfH, 0),
+                        btnAnchorLocal: new THREE.Vector3(0, -halfH - 0.35, 0.02)
+                    }
+                ];
+            } else if (currentShapeType === 'cone') {
+                const hypDx = -w3;
+                const hypDy = h3;
+                const hypLen = Math.hypot(hypDx, hypDy);
+                const ux = hypDx / hypLen;
+                const uy = hypDy / hypLen;
+                axisCandidates = [
+                    {
+                        id: 'left', orientation: 'vertical', side: 'left', isHypotenuse: false,
+                        localP1: new THREE.Vector3(-halfW, -halfH - pad, 0.02),
+                        localP2: new THREE.Vector3(-halfW, halfH + pad, 0.02),
+                        midLocal: new THREE.Vector3(-halfW, 0, 0.02),
+                        anchorLocal: new THREE.Vector3(-halfW, 0, 0),
+                        btnAnchorLocal: new THREE.Vector3(-halfW, halfH + pad + 0.15, 0.02)
+                    },
+                    {
+                        id: 'bottom', orientation: 'horizontal', side: 'bottom', isHypotenuse: false,
+                        localP1: new THREE.Vector3(-halfW - pad, -halfH, 0.02),
+                        localP2: new THREE.Vector3(halfW + pad, -halfH, 0.02),
+                        midLocal: new THREE.Vector3(0, -halfH, 0.02),
+                        anchorLocal: new THREE.Vector3(0, -halfH, 0),
+                        btnAnchorLocal: new THREE.Vector3(0, -halfH - 0.35, 0.02)
+                    },
+                    {
+                        id: 'hypotenuse', orientation: 'diagonal', side: 'hypotenuse', isHypotenuse: true,
+                        localP1: new THREE.Vector3(halfW - ux * pad, -halfH - uy * pad, 0.02),
+                        localP2: new THREE.Vector3(-halfW + ux * pad, halfH + uy * pad, 0.02),
+                        midLocal: new THREE.Vector3(0, 0, 0.02),
+                        anchorLocal: new THREE.Vector3(halfW, -halfH, 0),
+                        btnAnchorLocal: new THREE.Vector3(0.35, 0.25, 0.02)
+                    }
+                ];
+            } else {
+                axisCandidates = [
+                    {
+                        id: 'left', orientation: 'vertical', side: 'left', isHypotenuse: false,
+                        localP1: new THREE.Vector3(-halfW, -halfH - pad, 0.02),
+                        localP2: new THREE.Vector3(-halfW, halfH + pad, 0.02),
+                        midLocal: new THREE.Vector3(-halfW, 0, 0.02),
+                        anchorLocal: new THREE.Vector3(-halfW, 0, 0),
+                        btnAnchorLocal: new THREE.Vector3(-halfW, halfH + pad + 0.15, 0.02)
+                    }
+                ];
+            }
+
+            axisCandidates.forEach(ax => {
+                const lineGeom = new THREE.BufferGeometry().setFromPoints([ax.localP1, ax.localP2]);
+                const dashedMat = new THREE.LineDashedMaterial({
+                    color: 0xf43f5e,
+                    dashSize: 0.16,
+                    gapSize: 0.12
+                });
+                const lineObj = new THREE.Line(lineGeom, dashedMat);
+                lineObj.computeLineDistances();
+                previewGroup.add(lineObj);
+                ax.lineObj = lineObj;
+
+                const len = ax.localP1.distanceTo(ax.localP2);
+                const mid = ax.localP1.clone().add(ax.localP2).multiplyScalar(0.5);
+                const dirVec = ax.localP2.clone().sub(ax.localP1).normalize();
+                const rotZ = Math.atan2(dirVec.y, dirVec.x) - Math.PI / 2;
+
+                const solidGeom = new THREE.CylinderGeometry(0.045, 0.045, len, 10);
+                const solidMat = new THREE.MeshBasicMaterial({ color: 0xe11d48 });
+                const solidMesh = new THREE.Mesh(solidGeom, solidMat);
+                solidMesh.position.copy(mid);
+                solidMesh.rotation.z = rotZ;
+                solidMesh.visible = false;
+                previewGroup.add(solidMesh);
+                ax.solidMesh = solidMesh;
+
+                const knob = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.14, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: 0xffffff })
+                );
+                const knobRing = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.18, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0.4 })
+                );
+                knob.position.copy(mid);
+                knobRing.position.copy(mid);
+                previewGroup.add(knob);
+                previewGroup.add(knobRing);
+                ax.knob = knob;
+
+                const hitGeom = new THREE.CylinderGeometry(0.32, 0.32, len, 8);
+                const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+                const hitMesh = new THREE.Mesh(hitGeom, hitMat);
+                hitMesh.position.copy(mid);
+                hitMesh.rotation.z = rotZ;
+                hitMesh.userData = { axisCandidate: ax };
+                previewGroup.add(hitMesh);
+                axisHitMeshes.push(hitMesh);
+            });
+
+            updatePlaneOverlays2D();
+        }
+
+        function startPlaneRotateDrag(clientX, clientY) {
+            if (appState !== 'SELECT_AXIS' || !previewGroup || !camera || !renderer) return;
+            isRotatingPlane = true;
+            isCameraTransitioning = false;
+
+            const rect = renderer.domElement.getBoundingClientRect();
+            const proj = previewGroup.position.clone().project(camera);
+            const cxScreen = rect.left + ((proj.x + 1) / 2) * rect.width;
+            const cyScreen = rect.top + ((-proj.y + 1) / 2) * rect.height;
+
+            rotateDragStartPointerAngle = Math.atan2(clientY - cyScreen, clientX - cxScreen);
+            rotateDragStartPlaneAngle = planeAngle;
+        }
+
+        function updatePlaneRotateDrag(clientX, clientY) {
+            if (!isRotatingPlane || !previewGroup || !camera || !renderer) return;
+
+            const rect = renderer.domElement.getBoundingClientRect();
+            const proj = previewGroup.position.clone().project(camera);
+            const cxScreen = rect.left + ((proj.x + 1) / 2) * rect.width;
+            const cyScreen = rect.top + ((-proj.y + 1) / 2) * rect.height;
+
+            const curPointerAngle = Math.atan2(clientY - cyScreen, clientX - cxScreen);
+            let nextAngle = rotateDragStartPlaneAngle - (curPointerAngle - rotateDragStartPointerAngle);
+
+            // 45° 배수 근처에서 살짝 자석 스냅 (정확한 수직·수평·45° 맞추기 편의)
+            const snapStep = Math.PI / 4;
+            const nearestSnap = Math.round(nextAngle / snapStep) * snapStep;
+            if (Math.abs(nextAngle - nearestSnap) < 0.04) {
+                nextAngle = nearestSnap;
+            }
+
+            planeAngle = nextAngle;
+            previewGroup.rotation.z = planeAngle;
+            updatePlaneAngleUI();
+            updatePlaneOverlays2D();
+        }
+
+        function endPlaneRotateDrag() {
+            isRotatingPlane = false;
+        }
+
+        function resetPlaneRotation() {
+            planeAngle = 0;
+            if (previewGroup) {
+                previewGroup.rotation.z = 0;
+            }
+            updatePlaneAngleUI();
+            updatePlaneOverlays2D();
+        }
+
+        function updatePlaneAngleUI() {
+            const badge = document.getElementById('plane-angle-badge');
+            if (!badge) return;
+            let deg = Math.round((planeAngle * 180) / Math.PI) % 360;
+            if (deg > 180) deg -= 360;
+            if (deg <= -180) deg += 360;
+            badge.textContent = `${deg}°`;
+        }
+
+        function updateAxisVisuals() {
+            axisCandidates.forEach(ax => {
+                const isSel = selectedAxis && selectedAxis.id === ax.id;
+                const isHov = hoveredAxisId === ax.id;
+                if (ax.solidMesh) ax.solidMesh.visible = isSel;
+                if (ax.lineObj) {
+                    ax.lineObj.visible = !isSel;
+                    ax.lineObj.material.color.setHex(isHov ? 0xe11d48 : 0xf43f5e);
+                }
+                if (ax.knob) {
+                    ax.knob.material.color.setHex(isSel ? 0xe11d48 : (isHov ? 0xfb7185 : 0xffffff));
+                    ax.knob.scale.setScalar(isSel ? 1.2 : (isHov ? 1.1 : 1));
+                }
+            });
+        }
+
+        function updatePlaneOverlays2D() {
+            const spinBtn = document.getElementById('btn-axis-spin');
+            const rotHandle = document.getElementById('ppt-rotate-handle');
+
+            if (appState !== 'SELECT_AXIS' || !previewGroup || !camera || !renderer) {
+                if (spinBtn) spinBtn.classList.add('hidden');
+                if (rotHandle) rotHandle.classList.add('hidden');
+                return;
+            }
+
+            previewGroup.updateMatrixWorld(true);
+            const widthHalf = renderer.domElement.clientWidth / 2;
+            const heightHalf = renderer.domElement.clientHeight / 2;
+
+            // 1. 파워포인트 스타일 원형 회전 손잡이 위치 동기화
+            if (rotHandle && pptRotateAnchorObj) {
+                const handleWorld = new THREE.Vector3();
+                pptRotateAnchorObj.getWorldPosition(handleWorld);
+                const projH = handleWorld.project(camera);
+                const hx = (projH.x * widthHalf) + widthHalf;
+                const hy = -(projH.y * heightHalf) + heightHalf;
+                rotHandle.style.left = `${Math.max(24, Math.min(renderer.domElement.clientWidth - 24, hx))}px`;
+                rotHandle.style.top = `${Math.max(64, Math.min(renderer.domElement.clientHeight - 24, hy))}px`;
+                rotHandle.classList.remove('hidden');
+            }
+
+            // 2. 선택된 회전축 위 '회전하기' 버튼 위치 동기화
+            if (spinBtn && selectedAxis && selectedAxis.btnAnchorLocal) {
+                const btnWorld = previewGroup.localToWorld(selectedAxis.btnAnchorLocal.clone());
+                const projB = btnWorld.project(camera);
+                const sx = (projB.x * widthHalf) + widthHalf;
+                const sy = -(projB.y * heightHalf) + heightHalf;
+                spinBtn.style.left = `${Math.max(60, Math.min(renderer.domElement.clientWidth - 60, sx))}px`;
+                spinBtn.style.top = `${Math.max(85, Math.min(renderer.domElement.clientHeight - 30, sy))}px`;
+                spinBtn.classList.remove('hidden');
+            } else if (spinBtn) {
+                spinBtn.classList.add('hidden');
+            }
+        }
+
+        function render2DCanvas() {
+            drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+
+            let rect = drawnRect;
+            if (!rect && isDrawing) {
+                const x = Math.min(dragStart.x, dragEnd.x);
+                const y = Math.min(dragStart.y, dragEnd.y);
+                const w = Math.abs(dragEnd.x - dragStart.x);
+                const h = Math.abs(dragEnd.y - dragStart.y);
+                rect = { x, y, w, h };
+            }
+
+            if (!rect) return;
+            const { x, y, w, h } = rect;
+
+            drawCtx.save();
+            drawCtx.beginPath();
+            if (currentShapeType === 'cylinder') {
+                drawCtx.fillStyle = 'rgba(56, 189, 248, 0.42)';
+                drawCtx.strokeStyle = '#0284c7';
+                drawCtx.lineWidth = 3;
+                drawCtx.rect(x, y, w, h);
+            } else if (currentShapeType === 'cone') {
+                drawCtx.fillStyle = 'rgba(251, 191, 36, 0.42)';
+                drawCtx.strokeStyle = '#d97706';
+                drawCtx.lineWidth = 3;
+                drawCtx.moveTo(x, y);
+                drawCtx.lineTo(x, y + h);
+                drawCtx.lineTo(x + w, y + h);
+                drawCtx.closePath();
+            } else if (currentShapeType === 'sphere') {
+                const r = Math.max(w, h / 2);
+                const cy = y + h / 2;
+                drawCtx.fillStyle = 'rgba(52, 211, 153, 0.42)';
+                drawCtx.strokeStyle = '#059669';
+                drawCtx.lineWidth = 3;
+                drawCtx.arc(x, cy, r, -Math.PI / 2, Math.PI / 2);
+                drawCtx.closePath();
+            }
+            drawCtx.fill();
+            drawCtx.stroke();
+
+            if (currentShapeType === 'cylinder' || currentShapeType === 'cone') {
+                drawCtx.strokeStyle = '#475569';
+                drawCtx.lineWidth = 1.5;
+                drawCtx.strokeRect(x, y + h - 14, 14, 14);
+            }
+            drawCtx.restore();
+        }
+
+        // ==========================================
+        // 3D Three.js 초기화 및 원테이크 좌표 동기화
+        // ==========================================
+        function initThreeJS() {
+            const container = document.getElementById('three-container');
+            if (renderer) return;
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+            scene.add(ambientLight);
+
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.75);
+            dirLight1.position.set(8, 12, 12);
+            scene.add(dirLight1);
+
+            const dirLight2 = new THREE.DirectionalLight(0xe0f2fe, 0.35);
+            dirLight2.position.set(-8, -6, -8);
+            scene.add(dirLight2);
+
+            gridHelper3D = new THREE.GridHelper(24, 32, 0x94a3b8, 0xcbd5e1);
+            gridHelper3D.rotation.x = Math.PI / 2;
+            gridHelper3D.position.z = -0.04;
+            gridHelper3D.material.opacity = 0.32;
+            gridHelper3D.material.transparent = true;
+            scene.add(gridHelper3D);
+
+            setupThreeInteractions(renderer.domElement);
+        }
+
+        function resetCameraSmoothly(instant = false) {
+            targetCameraSpherical = { ...INITIAL_CAM };
+            targetCameraUpAngle = 0;
+            if (instant) {
+                isCameraTransitioning = false;
+                cameraSpherical = { ...INITIAL_CAM };
+                currentCameraUpAngle = 0;
+                updateCameraPosition();
+            } else {
+                isCameraTransitioning = true;
+            }
+        }
+
+        function setCameraView(viewType) {
+            // 전개도가 펼쳐져 있다면 입체도형 상태로 접어서 앞·옆·위 모양을 정확히 관찰
+            if (isUnfolded) {
+                isUnfolded = false;
+                targetUnfold = 0;
+                const unfoldTextEl = document.getElementById('unfold-text');
+                if (unfoldTextEl) unfoldTextEl.textContent = '전개도 펼치기';
+                updateNumericMeasureCard();
+            }
+
+            const baseDist = 13.5;
+            if (viewType === 'front') {
+                targetCameraSpherical = { radius: baseDist, theta: 0, phi: Math.PI / 2 };
+            } else if (viewType === 'side') {
+                targetCameraSpherical = { radius: baseDist, theta: Math.PI / 2, phi: Math.PI / 2 };
+            } else if (viewType === 'top') {
+                targetCameraSpherical = { radius: baseDist, theta: 0, phi: 0.05 };
+            }
+            // 평면도형이 회전된 각도(회전축 방향)를 기준으로 카메라 상단 방향 정렬
+            targetCameraUpAngle = worldSpec.axisWorldAngleZ || 0;
+            isCameraTransitioning = true;
+
+            ['front', 'side', 'top'].forEach(v => {
+                const btn = document.getElementById(`btn-view-${v}`);
+                if (!btn) return;
+                if (v === viewType) {
+                    btn.className = 'view-btn bg-sky-600 text-white text-xs font-bold py-1.5 rounded-lg shadow-sm transition';
+                } else {
+                    btn.className = 'view-btn bg-slate-100 hover:bg-sky-100 text-slate-700 text-xs font-bold py-1.5 rounded-lg transition';
+                }
+            });
+
+            const hintMap = {
+                cylinder: {
+                    front: '앞에서 본 모양: 직사각형 모양',
+                    side: '옆에서 본 모양: 직사각형 모양',
+                    top: '위에서 본 모양: 원 모양'
+                },
+                cone: {
+                    front: '앞에서 본 모양: 삼각형 모양',
+                    side: '옆에서 본 모양: 삼각형 모양',
+                    top: '위에서 본 모양: 원 모양'
+                },
+                sphere: {
+                    front: '앞에서 본 모양: 원 모양\n(구는 모든 방향에서 원 모양!)',
+                    side: '옆에서 본 모양: 원 모양\n(구는 모든 방향에서 원 모양!)',
+                    top: '위에서 본 모양: 원 모양\n(구는 모든 방향에서 원 모양!)'
+                }
+            };
+            const hintEl = document.getElementById('view-shape-hint');
+            if (hintEl && currentShapeType && hintMap[currentShapeType]) {
+                hintEl.innerText = hintMap[currentShapeType][viewType];
+            }
+        }
+
+        function getShapeWorldCenter() {
+            if (appState !== 'SPINNING' && appState !== 'INSPECTING') {
+                return new THREE.Vector3(0, 0, 0);
+            }
+            const center = new THREE.Vector3(worldSpec.centerX, worldSpec.centerY, 0);
+            if (worldSpec.isHypotenuse) {
+                const alpha = worldSpec.axisWorldAngleZ || 0;
+                const halfH = worldSpec.height / 2;
+                center.x += -Math.sin(alpha) * halfH;
+                center.y += Math.cos(alpha) * halfH;
+            }
+            return center;
+        }
+
+        function updateCameraPosition() {
+            if (!camera) return;
+            const { radius, theta, phi } = cameraSpherical;
+            const is3DStage = (appState === 'SPINNING' || appState === 'INSPECTING');
+            const alpha = is3DStage ? (worldSpec.axisWorldAngleZ || 0) : 0;
+            const targetCenter = getShapeWorldCenter();
+
+            // 회전축이 기울어진 각도(alpha)를 반영한 로컬 구면 좌표 오프셋
+            const localOffset = new THREE.Vector3(
+                radius * Math.sin(phi) * Math.sin(theta),
+                radius * Math.cos(phi),
+                radius * Math.sin(phi) * Math.cos(theta)
+            );
+            if (alpha !== 0) {
+                localOffset.applyAxisAngle(new THREE.Vector3(0, 0, 1), alpha);
+            }
+
+            // 회전된 회전축 방향에 맞춰 카메라 상단 벡터 설정 (짐벌락 방지)
+            const upAngle = is3DStage ? currentCameraUpAngle : 0;
+            camera.up.set(-Math.sin(upAngle), Math.cos(upAngle), 0);
+
+            camera.position.copy(targetCenter).add(localOffset);
+            camera.lookAt(targetCenter);
+        }
+
+        function removeAllSolidMeshes() {
+            if (!shapeGroup) return;
+            if (latheMesh) {
+                if (latheMesh.geometry) latheMesh.geometry.dispose();
+                shapeGroup.remove(latheMesh);
+                latheMesh = null;
+            }
+            if (topCapMesh) {
+                if (topCapMesh.geometry) topCapMesh.geometry.dispose();
+                if (topCapMesh.parent) topCapMesh.parent.remove(topCapMesh);
+                topCapMesh = null;
+            }
+            if (bottomCapMesh) {
+                if (bottomCapMesh.geometry) bottomCapMesh.geometry.dispose();
+                if (bottomCapMesh.parent) bottomCapMesh.parent.remove(bottomCapMesh);
+                bottomCapMesh = null;
+            }
+            if (topHingeGroup) {
+                shapeGroup.remove(topHingeGroup);
+                topHingeGroup = null;
+            }
+            if (bottomHingeGroup) {
+                shapeGroup.remove(bottomHingeGroup);
+                bottomHingeGroup = null;
+            }
+        }
+
+        function clear3DScene() {
+            if (previewGroup && scene) {
+                scene.remove(previewGroup);
+                previewGroup = null;
+            }
+            planeFillMesh = null;
+            pptRotateAnchorObj = null;
+            axisHitMeshes = [];
+            removeAllSolidMeshes();
+            if (shapeGroup && scene) {
+                scene.remove(shapeGroup);
+                shapeGroup = null;
+            }
+            revolvingMesh = null;
+            partsGroup = null;
+            numericDimensionGroup = null;
+        }
+
+        function screenToWorldAtZ0(px, py) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            const ndcX = (px / rect.width) * 2 - 1;
+            const ndcY = -(py / rect.height) * 2 + 1;
+
+            const vec = new THREE.Vector3(ndcX, ndcY, 0.5);
+            vec.unproject(camera);
+            vec.sub(camera.position).normalize();
+            const distance = -camera.position.z / vec.z;
+            return camera.position.clone().add(vec.multiplyScalar(distance));
+        }
+
+        // ==========================================
+        // 수치 안내 카드 갱신 (원주율 = 3.14 적용)
+        // ==========================================
+        function updateNumericMeasureCard() {
+            const card = document.getElementById('numeric-measure-card');
+            const titleEl = document.getElementById('measure-card-title');
+            const bodyEl = document.getElementById('measure-card-body');
+            if (!card || !titleEl || !bodyEl) return;
+
+            if (!numericSpec.active || (appState !== 'SPINNING' && appState !== 'INSPECTING')) {
+                card.classList.add('hidden');
+                return;
+            }
+
+            card.classList.remove('hidden');
+            const r = numericSpec.radiusCm;
+            const d = r * 2;
+            const h = numericSpec.heightCm;
+            const circum = d * 3.14;
+
+            if (currentShapeType === 'cylinder') {
+                if (isUnfolded) {
+                    titleEl.innerHTML = '<span>📐</span> <span>전개도의 치수</span>';
+                    bodyEl.innerHTML = `
+                        <div class="flex justify-between"><span>밑면의 반지름</span><strong class="text-sky-700">${formatNum(r)} cm</strong></div>
+                        <div class="flex justify-between"><span>옆면의 가로 길이</span><strong class="text-indigo-700">${formatNum(circum)} cm</strong></div>
+                        <div class="text-[10px] text-slate-400 text-right -mt-0.5">(밑면 원의 둘레: ${formatNum(d)} × 3.14)</div>
+                        <div class="flex justify-between"><span>옆면의 세로 길이</span><strong class="text-emerald-700">${formatNum(h)} cm</strong></div>
+                    `;
+                } else {
+                    titleEl.innerHTML = '<span>📏</span> <span>입체도형의 치수</span>';
+                    bodyEl.innerHTML = `
+                        <div class="flex justify-between"><span>밑면의 반지름</span><strong class="text-sky-700">${formatNum(r)} cm</strong></div>
+                        <div class="flex justify-between"><span>밑면의 지름</span><strong class="text-slate-800">${formatNum(d)} cm</strong></div>
+                        <div class="flex justify-between"><span>높이</span><strong class="text-emerald-700">${formatNum(h)} cm</strong></div>
+                        <div class="flex justify-between border-t border-slate-100 pt-1"><span>밑면 원의 둘레</span><strong class="text-indigo-700">${formatNum(circum)} cm</strong></div>
+                    `;
+                }
+            } else if (currentShapeType === 'cone') {
+                const slantCm = Math.sqrt(r * r + h * h);
+                if (isUnfolded) {
+                    titleEl.innerHTML = '<span>📐</span> <span>전개도의 치수</span>';
+                    bodyEl.innerHTML = `
+                        <div class="flex justify-between"><span>밑면의 반지름</span><strong class="text-amber-700">${formatNum(r)} cm</strong></div>
+                        <div class="flex justify-between"><span>옆면의 굽은 변</span><strong class="text-indigo-700">${formatNum(circum)} cm</strong></div>
+                        <div class="text-[10px] text-slate-400 text-right -mt-0.5">(밑면 원의 둘레: ${formatNum(d)} × 3.14)</div>
+                        <div class="flex justify-between"><span>모선의 길이</span><strong class="text-rose-700">약 ${formatNum(slantCm)} cm</strong></div>
+                    `;
+                } else {
+                    titleEl.innerHTML = '<span>📏</span> <span>입체도형의 치수</span>';
+                    bodyEl.innerHTML = `
+                        <div class="flex justify-between"><span>밑면의 반지름</span><strong class="text-amber-700">${formatNum(r)} cm</strong></div>
+                        <div class="flex justify-between"><span>밑면의 지름</span><strong class="text-slate-800">${formatNum(d)} cm</strong></div>
+                        <div class="flex justify-between"><span>높이</span><strong class="text-emerald-700">${formatNum(h)} cm</strong></div>
+                        <div class="flex justify-between"><span>모선의 길이</span><strong class="text-rose-700">약 ${formatNum(slantCm)} cm</strong></div>
+                        <div class="flex justify-between border-t border-slate-100 pt-1"><span>밑면 원의 둘레</span><strong class="text-indigo-700">${formatNum(circum)} cm</strong></div>
+                    `;
+                }
+            } else if (currentShapeType === 'sphere') {
+                titleEl.innerHTML = '<span>📏</span> <span>입체도형의 치수</span>';
+                bodyEl.innerHTML = `
+                    <div class="flex justify-between"><span>구의 반지름</span><strong class="text-emerald-700">${formatNum(r)} cm</strong></div>
+                    <div class="flex justify-between"><span>구의 지름</span><strong class="text-slate-800">${formatNum(d)} cm</strong></div>
+                `;
+            }
+        }
+
+        // ==========================================
+        // 원테이크 3D 회전 시작
+        // ==========================================
+        function start3DSpin() {
+            if (!selectedAxis || !drawnRect || !previewSpec || !previewGroup) return;
+
+            numericSpec.active = false;
+            document.getElementById('numeric-measure-card').classList.add('hidden');
+            document.getElementById('btn-axis-spin').classList.add('hidden');
+            document.getElementById('ppt-rotate-handle').classList.add('hidden');
+            document.getElementById('plane-rotate-controls').classList.add('hidden');
+            if (gridHelper3D) gridHelper3D.visible = false;
+
+            previewGroup.updateMatrixWorld(true);
+            const p1W = previewGroup.localToWorld(selectedAxis.localP1.clone());
+            const p2W = previewGroup.localToWorld(selectedAxis.localP2.clone());
+            const axisDirWorld = p2W.clone().sub(p1W).normalize();
+            const axisWorldAngleZ = Math.atan2(axisDirWorld.y, axisDirWorld.x) - Math.PI / 2;
+
+            const anchorLocal = selectedAxis.anchorLocal || selectedAxis.midLocal;
+            const anchorWorld = previewGroup.localToWorld(anchorLocal.clone());
+
+            const worldW = previewSpec.w3;
+            const worldH = previewSpec.h3;
+
+            worldSpec.centerX = anchorWorld.x;
+            worldSpec.centerY = anchorWorld.y;
+            worldSpec.axisWorldAngleZ = axisWorldAngleZ;
+            worldSpec.flipRadial = false;
+            worldSpec.isHypotenuse = Boolean(selectedAxis.isHypotenuse);
+
+            if (worldSpec.isHypotenuse) {
+                const hypLen = Math.hypot(worldW, worldH);
+                worldSpec.hypLength = hypLen;
+                worldSpec.hypAlt = (worldW * worldH) / hypLen;
+                worldSpec.hypFoot = (worldW * worldW) / hypLen;
+                worldSpec.radius = worldSpec.hypAlt;
+                worldSpec.height = hypLen;
+                worldSpec.flipRadial = true;
+            } else if (selectedAxis.orientation === 'vertical') {
+                worldSpec.radius = worldW;
+                worldSpec.height = worldH;
+                if (selectedAxis.side === 'right') {
+                    worldSpec.flipRadial = true;
+                }
+            } else {
+                worldSpec.radius = worldH;
+                worldSpec.height = worldW;
+                if (selectedAxis.side === 'bottom') {
+                    worldSpec.flipRadial = true;
+                }
+            }
+
+            if (currentShapeType === 'sphere') {
+                const trueR = Math.max(worldW, worldH / 2);
+                worldSpec.radius = trueR;
+                worldSpec.height = trueR * 2;
+                worldSpec.rxRatio = trueR;
+                worldSpec.ryRatio = trueR;
+            }
+
+            const unitScale = 0.85;
+            document.getElementById('input-radius').value = Math.max(1, Math.min(5, Math.round((worldSpec.radius / unitScale) * 10) / 10));
+            if (currentShapeType !== 'sphere') {
+                document.getElementById('input-height').value = Math.max(1, Math.min(7, Math.round((worldSpec.height / unitScale) * 10) / 10));
+            }
+
+            targetCameraSpherical = { radius: 13.5, theta: 0.28, phi: Math.PI / 2 - 0.36 };
+            isCameraTransitioning = true;
+
+            build3DSceneObjects();
+            replaySpin();
+        }
+
+        // 오른쪽 하단 수치 입력으로 입체도형 바로 생성
+        function buildFromNumbers() {
+            if (!currentShapeType) return;
+            const rVal = parseFloat(document.getElementById('input-radius').value);
+            const hVal = parseFloat(document.getElementById('input-height').value);
+
+            if (isNaN(rVal) || rVal < 1 || rVal > 5) {
+                showToast('반지름은 1cm ~ 5cm 사이의 숫자로 입력해 주세요!');
+                return;
+            }
+            if (currentShapeType !== 'sphere' && (isNaN(hVal) || hVal < 1 || hVal > 7)) {
+                showToast('높이는 1cm ~ 7cm 사이의 숫자로 입력해 주세요!');
+                return;
+            }
+
+            isDrawing = false;
+            isRotatingPlane = false;
+            drawnRect = null;
+            previewSpec = null;
+            planeAngle = 0;
+            drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+            drawCanvas.classList.add('hidden');
+            drawCanvas.style.pointerEvents = 'none';
+            document.getElementById('btn-axis-spin').classList.add('hidden');
+            document.getElementById('ppt-rotate-handle').classList.add('hidden');
+            document.getElementById('plane-rotate-controls').classList.add('hidden');
+            document.getElementById('not-cone-alert').classList.add('hidden');
+            if (gridHelper3D) gridHelper3D.visible = false;
+
+            const unitScale = 0.85;
+            const rWorld = rVal * unitScale;
+            const hWorld = (currentShapeType === 'sphere') ? rWorld * 2 : hVal * unitScale;
+
+            numericSpec = {
+                active: true,
+                radiusCm: rVal,
+                heightCm: hVal
+            };
+
+            selectedAxis = {
+                orientation: 'vertical',
+                side: 'left',
+                isHypotenuse: false
+            };
+            worldSpec = {
+                centerX: 0,
+                centerY: 0,
+                axisWorldAngleZ: 0,
+                radius: rWorld,
+                height: hWorld,
+                rxRatio: rWorld,
+                ryRatio: rWorld,
+                flipRadial: false,
+                isHypotenuse: false,
+                hypLength: 0,
+                hypAlt: 0,
+                hypFoot: 0
+            };
+
+            document.getElementById('btn-redraw').classList.remove('hidden');
+
+            targetCameraSpherical = { radius: 13.5, theta: 0.28, phi: Math.PI / 2 - 0.36 };
+            isCameraTransitioning = true;
+
+            build3DSceneObjects();
+            replaySpin();
+        }
+
+        function build3DSceneObjects() {
+            if (previewGroup) {
+                scene.remove(previewGroup);
+                previewGroup = null;
+            }
+            planeFillMesh = null;
+            pptRotateAnchorObj = null;
+            axisHitMeshes = [];
+
+            removeAllSolidMeshes();
+            if (shapeGroup) {
+                scene.remove(shapeGroup);
+            }
+
+            shapeGroup = new THREE.Group();
+            shapeGroup.position.set(worldSpec.centerX, worldSpec.centerY, 0);
+            shapeGroup.rotation.z = worldSpec.axisWorldAngleZ || 0;
+            scene.add(shapeGroup);
+
+            const R = worldSpec.radius;
+            const H = worldSpec.height;
+            const halfH = H / 2;
+            const dir = worldSpec.flipRadial ? -1 : 1;
+
+            const axisGeom = new THREE.CylinderGeometry(0.045, 0.045, H + 1.1, 12);
+            const axisMat = new THREE.MeshBasicMaterial({ color: 0xe11d48 });
+            axisLine3D = new THREE.Mesh(axisGeom, axisMat);
+            if (worldSpec.isHypotenuse) {
+                axisLine3D.position.y = halfH;
+            }
+            shapeGroup.add(axisLine3D);
+
+            const profileShape = new THREE.Shape();
+            let pColor = 0x0284c7;
+
+            if (currentShapeType === 'cylinder') {
+                profileShape.moveTo(0, -halfH);
+                profileShape.lineTo(dir * R, -halfH);
+                profileShape.lineTo(dir * R, halfH);
+                profileShape.lineTo(0, halfH);
+                profileShape.closePath();
+            } else if (currentShapeType === 'cone') {
+                pColor = 0xd97706;
+                if (worldSpec.isHypotenuse) {
+                    profileShape.moveTo(0, 0);
+                    profileShape.lineTo(-worldSpec.hypAlt, worldSpec.hypFoot);
+                    profileShape.lineTo(0, worldSpec.hypLength);
+                    profileShape.closePath();
+                } else {
+                    profileShape.moveTo(0, -halfH);
+                    profileShape.lineTo(dir * R, -halfH);
+                    profileShape.lineTo(0, halfH);
+                    profileShape.closePath();
+                }
+            } else {
+                pColor = 0x059669;
+                const segs = 48;
+                profileShape.moveTo(0, -worldSpec.ryRatio);
+                for (let i = 0; i <= segs; i++) {
+                    const ang = -Math.PI / 2 + (Math.PI * i) / segs;
+                    profileShape.lineTo(dir * worldSpec.rxRatio * Math.cos(ang), worldSpec.ryRatio * Math.sin(ang));
+                }
+                profileShape.closePath();
+            }
+
+            revolvingMesh = new THREE.Group();
+            const profMesh = new THREE.Mesh(
+                new THREE.ShapeGeometry(profileShape),
+                new THREE.MeshBasicMaterial({ color: pColor, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+            );
+            const profEdge = new THREE.LineLoop(
+                new THREE.BufferGeometry().setFromPoints(profileShape.getPoints(48).map(p => new THREE.Vector3(p.x, p.y, 0.005))),
+                new THREE.LineBasicMaterial({ color: 0xffffff })
+            );
+            revolvingMesh.add(profMesh);
+            revolvingMesh.add(profEdge);
+            shapeGroup.add(revolvingMesh);
+
+            buildPartsOverlay();
+        }
+
+        // ==========================================
+        // 회전 타임바 제어 (일시정지/재생, 슬라이더 이동, 속도 조절)
+        // ==========================================
+        function updateSpinTimelineUI() {
+            const bar = document.getElementById('spin-timeline-bar');
+            const scrubber = document.getElementById('spin-scrubber');
+            const angleLabel = document.getElementById('spin-angle-label');
+            const playIcon = document.getElementById('spin-play-icon');
+            const playText = document.getElementById('spin-play-text');
+            if (!bar || !scrubber || !angleLabel) return;
+
+            const deg = Math.round((spinAngle * 180) / Math.PI);
+            scrubber.value = Math.max(0, Math.min(360, deg));
+            angleLabel.textContent = `${deg}°`;
+
+            if (playIcon && playText) {
+                if (isSpinPaused || appState === 'INSPECTING') {
+                    playIcon.textContent = '▶️';
+                    playText.textContent = '재생';
+                } else {
+                    playIcon.textContent = '⏸️';
+                    playText.textContent = '일시정지';
+                }
+            }
+        }
+
+        function setSpinSpeed(mult) {
+            spinSpeedMultiplier = mult;
+            [0.5, 1, 2].forEach(s => {
+                const btn = document.getElementById(`btn-speed-${s}`);
+                if (!btn) return;
+                if (s === mult) {
+                    btn.className = 'speed-btn text-[11px] font-bold px-2 py-0.5 rounded-lg bg-amber-500 text-white shadow-sm transition';
+                } else {
+                    btn.className = 'speed-btn text-[11px] font-bold px-2 py-0.5 rounded-lg text-slate-600 hover:bg-white transition';
+                }
+            });
+        }
+
+        function toggleSpinPlay() {
+            if (!shapeGroup) return;
+            if (appState === 'INSPECTING') {
+                replaySpin();
+                return;
+            }
+            isSpinPaused = !isSpinPaused;
+            updateSpinTimelineUI();
+        }
+
+        function onSpinScrub(val) {
+            if (!shapeGroup) return;
+            const deg = parseFloat(val);
+            const newAngle = (deg * Math.PI) / 180;
+
+            isUnfolded = false;
+            unfoldProgress = 0;
+            targetUnfold = 0;
+            document.getElementById('unfold-text').textContent = '전개도 펼치기';
+
+            if (deg >= 360) {
+                spinAngle = Math.PI * 2;
+                isSpinPaused = true;
+                completeSpinTransition();
+                updateSpinTimelineUI();
+                return;
+            }
+
+            appState = 'SPINNING';
+            isSpinPaused = true;
+            spinAngle = Math.max(0.01, newAngle);
+
+            document.getElementById('step-badge').textContent = '3단계: 360도 회전';
+            document.getElementById('step-badge').className = 'bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded';
+            document.getElementById('instruction-text').textContent = `회전 타임바를 움직여 ${Math.round(deg)}° 회전 모습을 관찰하고 있어요!`;
+            document.getElementById('three-controls').classList.add('hidden');
+            document.getElementById('right-inspect-panel').classList.add('hidden');
+            document.getElementById('not-cone-alert').classList.add('hidden');
+
+            if (axisLine3D) axisLine3D.visible = true;
+            if (revolvingMesh) {
+                revolvingMesh.visible = true;
+                revolvingMesh.rotation.y = spinAngle;
+            }
+            if (numericDimensionGroup) numericDimensionGroup.visible = false;
+
+            createSolidMeshes(spinAngle);
+            updateNumericMeasureCard();
+            updateSpinTimelineUI();
+        }
+
+        function completeSpinTransition() {
+            createSolidMeshes(Math.PI * 2);
+            setupHingedCapsForUnfold();
+            if (revolvingMesh) {
+                revolvingMesh.visible = true;
+                revolvingMesh.rotation.y = Math.PI * 2;
+            }
+
+            appState = 'INSPECTING';
+            isSpinPaused = true;
+            const nameMap = { cylinder: '원기둥', cone: '원뿔', sphere: '구' };
+            document.getElementById('step-badge').textContent = '4단계: 관찰 및 전개도';
+            document.getElementById('step-badge').className = 'bg-emerald-600 text-white text-xs font-bold px-2 py-0.5 rounded';
+
+            if (worldSpec.isHypotenuse) {
+                document.getElementById('step-badge').textContent = '결과 확인';
+                document.getElementById('step-badge').className = 'bg-rose-600 text-white text-xs font-bold px-2 py-0.5 rounded';
+                document.getElementById('instruction-text').textContent = '직각삼각형의 빗면을 회전축으로 돌리면 원뿔이 되지 않아요!';
+                document.getElementById('not-cone-alert').classList.remove('hidden');
+                document.getElementById('three-controls').classList.add('hidden');
+                document.getElementById('right-inspect-panel').classList.add('hidden');
+                document.getElementById('numeric-measure-card').classList.add('hidden');
+
+                const tip = document.getElementById('bottom-tip');
+                tip.textContent = '💡 화면을 드래그하거나 WASD 키로 빗면 회전 입체도형을 관찰해 보세요!';
+            } else {
+                document.getElementById('instruction-text').textContent = `${nameMap[currentShapeType]} 완성! 오른쪽 패널에서 시점과 면 강조를 확인해 보세요.`;
+                document.getElementById('three-controls').classList.remove('hidden');
+                document.getElementById('right-inspect-panel').classList.remove('hidden');
+                const hintEl = document.getElementById('view-shape-hint');
+                if (hintEl) {
+                    hintEl.innerText = currentShapeType === 'sphere'
+                        ? '구는 모든 방향에서 원 모양!\n(앞·옆·위 버튼으로 확인)'
+                        : '앞·옆·위를 눌러 모양 확인';
+                }
+                updateNumericMeasureCard();
+
+                const tip = document.getElementById('bottom-tip');
+                tip.textContent = '💡 도형 클릭: 전개도 | 타임바: 회전 구간 탐색 | 오른쪽: 앞·옆·위 & 면 강조';
+            }
+            updateSpinTimelineUI();
+        }
+
+        function replaySpin() {
+            if (!shapeGroup) return;
+
+            removeAllSolidMeshes();
+
+            appState = 'SPINNING';
+            spinAngle = 0.03;
+            isSpinPaused = false;
+            isUnfolded = false;
+            unfoldProgress = 0;
+            targetUnfold = 0;
+            showParts = false;
+
+            document.getElementById('unfold-text').textContent = '전개도 펼치기';
+            document.getElementById('parts-text').textContent = '구성요소 보이기';
+            document.getElementById('three-controls').classList.add('hidden');
+            document.getElementById('right-inspect-panel').classList.add('hidden');
+            document.getElementById('not-cone-alert').classList.add('hidden');
+            document.getElementById('spin-timeline-bar').classList.remove('hidden');
+
+            if (partsGroup) partsGroup.visible = false;
+            if (numericDimensionGroup) numericDimensionGroup.visible = false;
+            document.querySelectorAll('.label-tag').forEach(el => el.classList.add('hidden'));
+
+            if (axisLine3D) axisLine3D.visible = true;
+            if (revolvingMesh) {
+                revolvingMesh.visible = true;
+                revolvingMesh.rotation.y = spinAngle;
+            }
+
+            ['front', 'side', 'top'].forEach(v => {
+                const btn = document.getElementById(`btn-view-${v}`);
+                if (btn) btn.className = 'view-btn bg-slate-100 hover:bg-sky-100 text-slate-700 text-xs font-bold py-1.5 rounded-lg transition';
+            });
+            const hintEl = document.getElementById('view-shape-hint');
+            if (hintEl) hintEl.textContent = '시점을 눌러 모양 확인';
+
+            document.getElementById('step-badge').textContent = '3단계: 360도 회전';
+            document.getElementById('step-badge').className = 'bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded';
+            document.getElementById('instruction-text').textContent = '평면도형이 회전축을 중심으로 1바퀴 회전하며 입체도형을 만들고 있어요!';
+
+            updateNumericMeasureCard();
+            updateSpinTimelineUI();
+            createSolidMeshes(spinAngle);
+        }
+
+        function createSolidMeshes(angle) {
+            if (!shapeGroup) return;
+
+            removeAllSolidMeshes();
+
+            const R = worldSpec.radius;
+            const H = worldSpec.height;
+            const halfH = H / 2;
+
+            const points = [];
+
+            if (currentShapeType === 'cylinder') {
+                points.push(new THREE.Vector2(R, -halfH));
+                points.push(new THREE.Vector2(R, halfH));
+            } else if (currentShapeType === 'cone') {
+                if (worldSpec.isHypotenuse) {
+                    points.push(new THREE.Vector2(0, 0));
+                    points.push(new THREE.Vector2(worldSpec.hypAlt, worldSpec.hypFoot));
+                    points.push(new THREE.Vector2(0, worldSpec.hypLength));
+                } else {
+                    points.push(new THREE.Vector2(R, -halfH));
+                    points.push(new THREE.Vector2(0, halfH));
+                }
+            } else {
+                const segs = 48;
+                for (let i = 0; i <= segs; i++) {
+                    const t = -Math.PI / 2 + (Math.PI * i) / segs;
+                    points.push(new THREE.Vector2(worldSpec.rxRatio * Math.cos(t), worldSpec.ryRatio * Math.sin(t)));
+                }
+            }
+
+            const phiStart = worldSpec.flipRadial ? -Math.PI / 2 : Math.PI / 2;
+            const radialSegs = Math.max(12, Math.ceil((angle / (Math.PI * 2)) * 64));
+            const latheGeom = new THREE.LatheGeometry(points, radialSegs, phiStart, angle);
+            const latheMat = createSideMaterial(false);
+            latheMesh = new THREE.Mesh(latheGeom, latheMat);
+            latheMesh.renderOrder = 2;
+            shapeGroup.add(latheMesh);
+
+            if ((currentShapeType === 'cylinder' || currentShapeType === 'cone') && !worldSpec.isHypotenuse) {
+                const capMat = createBaseMaterial();
+
+                const botGeom = new THREE.CircleGeometry(R, 56, 0, angle);
+                botGeom.rotateX(-Math.PI / 2);
+                if (worldSpec.flipRadial) botGeom.rotateY(Math.PI);
+                bottomCapMesh = new THREE.Mesh(botGeom, capMat);
+                bottomCapMesh.position.y = -halfH;
+                bottomCapMesh.renderOrder = 1;
+                shapeGroup.add(bottomCapMesh);
+
+                if (currentShapeType === 'cylinder') {
+                    const topGeom = new THREE.CircleGeometry(R, 56, 0, angle);
+                    topGeom.rotateX(-Math.PI / 2);
+                    if (worldSpec.flipRadial) topGeom.rotateY(Math.PI);
+                    topCapMesh = new THREE.Mesh(topGeom, capMat);
+                    topCapMesh.position.y = halfH;
+                    topCapMesh.renderOrder = 1;
+                    shapeGroup.add(topCapMesh);
+                }
+            }
+        }
+
+        function setupHingedCapsForUnfold() {
+            if (currentShapeType === 'sphere' || worldSpec.isHypotenuse) return;
+
+            const R = worldSpec.radius;
+            const halfH = worldSpec.height / 2;
+            const capMat = createBaseMaterial();
+
+            if (topCapMesh) {
+                if (topCapMesh.parent) topCapMesh.parent.remove(topCapMesh);
+                topCapMesh = null;
+            }
+            if (bottomCapMesh) {
+                if (bottomCapMesh.parent) bottomCapMesh.parent.remove(bottomCapMesh);
+                bottomCapMesh = null;
+            }
+            if (topHingeGroup) { shapeGroup.remove(topHingeGroup); topHingeGroup = null; }
+            if (bottomHingeGroup) { shapeGroup.remove(bottomHingeGroup); bottomHingeGroup = null; }
+
+            bottomHingeGroup = new THREE.Group();
+            bottomHingeGroup.position.set(0, -halfH, R);
+            const botGeom = new THREE.CircleGeometry(R, 64);
+            botGeom.translate(0, -R, 0);
+            bottomCapMesh = new THREE.Mesh(botGeom, capMat);
+            bottomCapMesh.renderOrder = 1;
+            bottomHingeGroup.add(bottomCapMesh);
+            bottomHingeGroup.rotation.x = Math.PI / 2;
+            shapeGroup.add(bottomHingeGroup);
+
+            if (currentShapeType === 'cylinder') {
+                topHingeGroup = new THREE.Group();
+                topHingeGroup.position.set(0, halfH, R);
+                const topGeom = new THREE.CircleGeometry(R, 64);
+                topGeom.translate(0, R, 0);
+                topCapMesh = new THREE.Mesh(topGeom, capMat);
+                topCapMesh.renderOrder = 1;
+                topHingeGroup.add(topCapMesh);
+                topHingeGroup.rotation.x = -Math.PI / 2;
+                shapeGroup.add(topHingeGroup);
+            }
+        }
+
+        // 밑면/옆면 색칠 강조 재질 헬퍼
+        function getDefaultSideColor() {
+            if (currentShapeType === 'cylinder') return 0x38bdf8;
+            if (currentShapeType === 'cone') return 0xfbbf24;
+            return 0x34d399;
+        }
+
+        function getDefaultBaseColor() {
+            return currentShapeType === 'cylinder' ? 0x0284c7 : 0xd97706;
+        }
+
+        function createSideMaterial(isUnfolding = false) {
+            return new THREE.MeshStandardMaterial({
+                color: highlightSide ? 0x8b5cf6 : getDefaultSideColor(),
+                emissive: highlightSide ? 0x4c1d95 : 0x000000,
+                emissiveIntensity: highlightSide ? 0.25 : 0,
+                roughness: 0.3,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: highlightSide ? 0.78 : (isUnfolding ? 0.55 : 0.45),
+                depthWrite: false
+            });
+        }
+
+        function createBaseMaterial() {
+            return new THREE.MeshStandardMaterial({
+                color: highlightBase ? 0xec4899 : getDefaultBaseColor(),
+                emissive: highlightBase ? 0x831843 : 0x000000,
+                emissiveIntensity: highlightBase ? 0.25 : 0,
+                roughness: 0.35,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: highlightBase ? 0.96 : 0.92
+            });
+        }
+
+        function toggleHighlight() {
+            highlightBase = document.getElementById('chk-highlight-base').checked;
+            highlightSide = document.getElementById('chk-highlight-side').checked;
+
+            if (latheMesh && latheMesh.material) {
+                latheMesh.material.color.setHex(highlightSide ? 0x8b5cf6 : getDefaultSideColor());
+                latheMesh.material.emissive.setHex(highlightSide ? 0x4c1d95 : 0x000000);
+                latheMesh.material.emissiveIntensity = highlightSide ? 0.25 : 0;
+                latheMesh.material.opacity = highlightSide ? 0.78 : (unfoldProgress > 0.1 ? 0.55 : 0.45);
+            }
+
+            const baseMat = createBaseMaterial();
+            if (bottomCapMesh) bottomCapMesh.material = baseMat;
+            if (topCapMesh) topCapMesh.material = baseMat;
+        }
+
+        // ==========================================
+        // 전개도 펼치기 / 접기
+        // ==========================================
+        function getRecommendedUnfoldRadius() {
+            const R = worldSpec.radius;
+            const H = worldSpec.height;
+            if (currentShapeType === 'cylinder') {
+                return Math.max(15.5, 2 * Math.PI * R * 1.45 + 4.5);
+            } else if (currentShapeType === 'cone') {
+                return Math.max(15, (H + 2 * R) * 1.75 + 4);
+            }
+            return 13.5;
+        }
+
+        function toggleUnfold() {
+            if (worldSpec.isHypotenuse) {
+                showToast('이 도형은 원뿔이 아니므로 전개도를 펼칠 수 없어요!');
+                return;
+            }
+            if (currentShapeType === 'sphere') {
+                showToast('구는 평면으로 된 전개도를 그릴 수 없어요! (굽은 면으로만 이루어져 있습니다)');
+                return;
+            }
+            isUnfolded = !isUnfolded;
+            targetUnfold = isUnfolded ? 1 : 0;
+            document.getElementById('unfold-text').textContent = isUnfolded ? '전개도 접기' : '전개도 펼치기';
+
+            if (isUnfolded) {
+                targetCameraSpherical = { radius: getRecommendedUnfoldRadius(), theta: 0, phi: Math.PI / 2 };
+            } else {
+                targetCameraSpherical = { radius: 13.5, theta: 0.28, phi: Math.PI / 2 - 0.36 };
+            }
+            isCameraTransitioning = true;
+
+            updateNumericMeasureCard();
+
+            const name = currentShapeType === 'cylinder' ? '원기둥' : '원뿔';
+            document.getElementById('instruction-text').textContent = isUnfolded
+                ? `${name}의 전개도가 펼쳐졌습니다! 밑면과 옆면이 연결된 모습을 확인해보세요.`
+                : `전개도가 접혀서 다시 ${name}이 되었습니다!`;
+        }
+
+        function updateUnfoldGeometry(t) {
+            const R = worldSpec.radius;
+            const H = worldSpec.height;
+            const halfH = H / 2;
+
+            if (axisLine3D) axisLine3D.visible = (t < 0.05);
+
+            if (currentShapeType === 'cylinder') {
+                if (latheMesh) {
+                    latheMesh.geometry.dispose();
+                    shapeGroup.remove(latheMesh);
+                }
+
+                const segsX = 64;
+                const arcLen = 2 * Math.PI * R;
+                const geom = new THREE.PlaneGeometry(arcLen, H, segsX, 1);
+                const posAttr = geom.attributes.position;
+
+                const wrapRatio = Math.max(0.0001, 1 - t);
+                const thetaMax = wrapRatio * Math.PI * 2;
+                const curR = arcLen / thetaMax;
+
+                for (let i = 0; i < posAttr.count; i++) {
+                    const u = posAttr.getX(i) / arcLen;
+                    const y = posAttr.getY(i);
+                    const angle = u * thetaMax;
+
+                    const x = curR * Math.sin(angle);
+                    const z = R + curR * (Math.cos(angle) - 1);
+                    posAttr.setXYZ(i, x, y, z);
+                }
+                geom.computeVertexNormals();
+
+                const mat = createSideMaterial(true);
+                latheMesh = new THREE.Mesh(geom, mat);
+                latheMesh.renderOrder = 2;
+                shapeGroup.add(latheMesh);
+
+                if (topHingeGroup) {
+                    topHingeGroup.rotation.x = -(1 - t) * (Math.PI / 2);
+                }
+                if (bottomHingeGroup) {
+                    bottomHingeGroup.rotation.x = (1 - t) * (Math.PI / 2);
+                }
+
+            } else if (currentShapeType === 'cone') {
+                if (latheMesh) {
+                    latheMesh.geometry.dispose();
+                    shapeGroup.remove(latheMesh);
+                }
+
+                const slant = Math.sqrt(R * R + H * H);
+                const alpha0 = Math.asin(Math.min(0.9999, R / slant));
+                const alpha = alpha0 + (Math.PI / 2 - alpha0) * t;
+
+                const curR = slant * Math.sin(alpha);
+                const curH = slant * Math.cos(alpha);
+                const phiMax = (2 * Math.PI * R) / curR;
+
+                const rotX = t * (Math.PI / 2);
+                const cosR = Math.cos(rotX);
+                const sinR = Math.sin(rotX);
+
+                const yf = -curH * cosR - curR * sinR;
+                const zf = -curH * sinR + curR * cosR;
+                const offsetY = -halfH - yf;
+                const offsetZ = R - zf;
+
+                const segs = 64;
+                const geom = new THREE.BufferGeometry();
+                const positions = [];
+                const uvs = [];
+                const indices = [];
+
+                positions.push(0, offsetY, offsetZ);
+                uvs.push(0.5, 1);
+
+                for (let i = 0; i <= segs; i++) {
+                    const u = (i / segs) - 0.5;
+                    const phi = u * phiMax;
+
+                    const px = curR * Math.sin(phi);
+                    const py = -curH;
+                    const pz = curR * Math.cos(phi);
+
+                    const vy = (py * cosR - pz * sinR) + offsetY;
+                    const vz = (py * sinR + pz * cosR) + offsetZ;
+
+                    positions.push(px, vy, vz);
+                    uvs.push(i / segs, 0);
+                }
+
+                for (let i = 1; i <= segs; i++) {
+                    indices.push(0, i, i + 1);
+                }
+
+                geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                geom.setIndex(indices);
+                geom.computeVertexNormals();
+
+                const mat = createSideMaterial(true);
+                latheMesh = new THREE.Mesh(geom, mat);
+                latheMesh.renderOrder = 2;
+                shapeGroup.add(latheMesh);
+
+                if (bottomHingeGroup) {
+                    bottomHingeGroup.rotation.x = (1 - t) * (Math.PI / 2);
+                }
+            }
+
+            if (numericDimensionGroup) {
+                numericDimensionGroup.visible = (numericSpec.active && t > 0.85);
+            }
+
+            updatePartsForUnfold(t);
+        }
+
+        // ==========================================
+        // 구성요소 (Parts) 3D 오버레이 및 전개도 치수선 동기화
+        // ==========================================
+        function clearLabels() {
+            const container = document.getElementById('labels-container');
+            if (container) container.innerHTML = '';
+            partLabelsData = [];
+        }
+
+        function toggleParts() {
+            if (!partsGroup) return;
+            showParts = !showParts;
+            partsGroup.visible = showParts;
+            document.getElementById('parts-text').textContent = showParts ? '구성요소 숨기기' : '구성요소 보이기';
+            if (showParts) {
+                updatePartsForUnfold(unfoldProgress);
+            }
+            updateLabels2D();
+        }
+
+        function addPartLabel(text, anchorObj, colorClass = 'bg-slate-800/95 text-white border-white', isNumericDim = false) {
+            const container = document.getElementById('labels-container');
+            const el = document.createElement('div');
+            el.className = `label-tag ${colorClass} text-[11px] md:text-xs font-bold px-2.5 py-1 rounded-full shadow-md border whitespace-nowrap hidden`;
+            el.textContent = text;
+            container.appendChild(el);
+            const entry = { el, anchorObj, isNumericDim };
+            partLabelsData.push(entry);
+            return entry;
+        }
+
+        function createLineBetween(p1, p2, radius, colorHex) {
+            const dir = p2.clone().sub(p1);
+            const len = Math.max(0.001, dir.length());
+            const geom = new THREE.CylinderGeometry(radius, radius, len, 12);
+            const mat = new THREE.MeshBasicMaterial({ color: colorHex, depthTest: false });
+            const mesh = new THREE.Mesh(geom, mat);
+            mesh.position.copy(p1).add(p2).multiplyScalar(0.5);
+            mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+            mesh.renderOrder = 10;
+            return mesh;
+        }
+
+        function updateLineBetween(mesh, p1, p2) {
+            const dir = p2.clone().sub(p1);
+            const len = Math.max(0.001, dir.length());
+            mesh.position.copy(p1).add(p2).multiplyScalar(0.5);
+            mesh.scale.set(1, len, 1);
+            mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        }
+
+        function buildPartsOverlay() {
+            clearLabels();
+            dynamicPartRefs = {};
+            if (!shapeGroup) return;
+
+            if (partsGroup) {
+                shapeGroup.remove(partsGroup);
+            }
+            partsGroup = new THREE.Group();
+            partsGroup.visible = showParts;
+            shapeGroup.add(partsGroup);
+
+            if (numericDimensionGroup) {
+                shapeGroup.remove(numericDimensionGroup);
+                numericDimensionGroup = null;
+            }
+
+            if (worldSpec.isHypotenuse) return;
+
+            const R = worldSpec.radius;
+            const H = worldSpec.height;
+            const halfH = H / 2;
+
+            const rStr = numericSpec.active ? ` (${formatNum(numericSpec.radiusCm)}cm)` : '';
+            const hStr = numericSpec.active ? ` (${formatNum(numericSpec.heightCm)}cm)` : '';
+
+            if (currentShapeType === 'cylinder') {
+                const heightGroup = new THREE.Group();
+                const hx = R + 0.35;
+                heightGroup.add(createLineBetween(new THREE.Vector3(hx, -halfH, 0), new THREE.Vector3(hx, halfH, 0), 0.028, 0x059669));
+                heightGroup.add(createLineBetween(new THREE.Vector3(R, halfH, 0), new THREE.Vector3(hx + 0.1, halfH, 0), 0.02, 0x059669));
+                heightGroup.add(createLineBetween(new THREE.Vector3(R, -halfH, 0), new THREE.Vector3(hx + 0.1, -halfH, 0), 0.02, 0x059669));
+
+                const heightAnchor = new THREE.Object3D();
+                heightAnchor.position.set(hx + 0.15, 0, 0);
+                heightGroup.add(heightAnchor);
+                partsGroup.add(heightGroup);
+                addPartLabel(`높이${hStr}`, heightAnchor, 'bg-emerald-600 text-white border-white');
+                dynamicPartRefs.heightGroup = heightGroup;
+                dynamicPartRefs.heightAnchor = heightAnchor;
+
+                const botSyncGroup = new THREE.Group();
+                botSyncGroup.position.set(0, -halfH, R);
+                botSyncGroup.rotation.x = Math.PI / 2;
+                partsGroup.add(botSyncGroup);
+                dynamicPartRefs.botSyncGroup = botSyncGroup;
+
+                const radiusLine = createLineBetween(new THREE.Vector3(0, -R, 0.03), new THREE.Vector3(R, -R, 0.03), 0.032, 0x7c3aed);
+                const centerDot = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.08, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: 0x7c3aed, depthTest: false })
+                );
+                centerDot.position.set(0, -R, 0.03);
+                centerDot.renderOrder = 11;
+                botSyncGroup.add(radiusLine);
+                botSyncGroup.add(centerDot);
+
+                const radiusAnchor = new THREE.Object3D();
+                radiusAnchor.position.set(R * 0.55, -R, 0.06);
+                botSyncGroup.add(radiusAnchor);
+                addPartLabel(`반지름${rStr}`, radiusAnchor, 'bg-violet-600 text-white border-white');
+
+                const botBaseAnchor = new THREE.Object3D();
+                botBaseAnchor.position.set(-R * 0.35, -R * 1.35, 0.06);
+                botSyncGroup.add(botBaseAnchor);
+                addPartLabel('밑면', botBaseAnchor, 'bg-sky-700 text-white border-white');
+
+                const topSyncGroup = new THREE.Group();
+                topSyncGroup.position.set(0, halfH, R);
+                topSyncGroup.rotation.x = -Math.PI / 2;
+                partsGroup.add(topSyncGroup);
+                dynamicPartRefs.topSyncGroup = topSyncGroup;
+
+                const topBaseAnchor = new THREE.Object3D();
+                topBaseAnchor.position.set(0, R, 0.06);
+                topSyncGroup.add(topBaseAnchor);
+                addPartLabel('밑면', topBaseAnchor, 'bg-sky-700 text-white border-white');
+
+                const sideAnchor = new THREE.Object3D();
+                sideAnchor.position.set(0, 0.15, R + 0.06);
+                partsGroup.add(sideAnchor);
+                addPartLabel('옆면', sideAnchor, 'bg-amber-600 text-white border-white');
+                dynamicPartRefs.sideAnchor = sideAnchor;
+
+                // 수치로 만들기 모드일 때 전개도 전용 치수선 (옆면의 가로 & 세로 위치 정확히 정렬)
+                if (numericSpec.active) {
+                    const arcLen = 2 * Math.PI * R;
+                    const halfArc = arcLen / 2;
+                    const circumCm = numericSpec.radiusCm * 2 * 3.14;
+
+                    numericDimensionGroup = new THREE.Group();
+                    numericDimensionGroup.visible = false;
+                    shapeGroup.add(numericDimensionGroup);
+
+                    // 1) 옆면의 가로 길이 (펼쳐진 옆면 직사각형의 윗변 바로 위: -halfArc ~ +halfArc)
+                    const topDimY = halfH + 0.32;
+                    const dimZ = R + 0.04;
+                    numericDimensionGroup.add(createLineBetween(new THREE.Vector3(-halfArc, topDimY, dimZ), new THREE.Vector3(halfArc, topDimY, dimZ), 0.028, 0x4f46e5));
+                    numericDimensionGroup.add(createLineBetween(new THREE.Vector3(-halfArc, halfH, dimZ), new THREE.Vector3(-halfArc, topDimY + 0.1, dimZ), 0.02, 0x4f46e5));
+                    numericDimensionGroup.add(createLineBetween(new THREE.Vector3(halfArc, halfH, dimZ), new THREE.Vector3(halfArc, topDimY + 0.1, dimZ), 0.02, 0x4f46e5));
+
+                    const wAnchor = new THREE.Object3D();
+                    wAnchor.position.set(0, topDimY + 0.24, dimZ);
+                    numericDimensionGroup.add(wAnchor);
+                    addPartLabel(`옆면의 가로: ${formatNum(circumCm)}cm`, wAnchor, 'bg-indigo-600 text-white border-white', true);
+
+                    // 2) 옆면의 세로 길이 (펼쳐진 옆면 직사각형의 오른쪽 변 바로 옆: -halfH ~ +halfH)
+                    const rightDimX = halfArc + 0.32;
+                    numericDimensionGroup.add(createLineBetween(new THREE.Vector3(rightDimX, -halfH, dimZ), new THREE.Vector3(rightDimX, halfH, dimZ), 0.028, 0x059669));
+                    numericDimensionGroup.add(createLineBetween(new THREE.Vector3(halfArc, halfH, dimZ), new THREE.Vector3(rightDimX + 0.1, halfH, dimZ), 0.02, 0x059669));
+                    numericDimensionGroup.add(createLineBetween(new THREE.Vector3(halfArc, -halfH, dimZ), new THREE.Vector3(rightDimX + 0.1, -halfH, dimZ), 0.02, 0x059669));
+
+                    const hAnchor = new THREE.Object3D();
+                    hAnchor.position.set(rightDimX + 0.2, 0, dimZ);
+                    numericDimensionGroup.add(hAnchor);
+                    addPartLabel(`옆면의 세로: ${formatNum(numericSpec.heightCm)}cm`, hAnchor, 'bg-emerald-600 text-white border-white', true);
+                }
+
+            } else if (currentShapeType === 'cone') {
+                const heightGroup = new THREE.Group();
+                heightGroup.add(createLineBetween(new THREE.Vector3(0, -halfH, 0), new THREE.Vector3(0, halfH, 0), 0.028, 0x059669));
+                const heightAnchor = new THREE.Object3D();
+                heightAnchor.position.set(-0.22, 0, 0);
+                heightGroup.add(heightAnchor);
+                partsGroup.add(heightGroup);
+                addPartLabel(`높이${hStr}`, heightAnchor, 'bg-emerald-600 text-white border-white');
+                dynamicPartRefs.heightGroup = heightGroup;
+                dynamicPartRefs.heightAnchor = heightAnchor;
+
+                const apexMarker = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.11, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: 0xe11d48, depthTest: false })
+                );
+                apexMarker.position.set(0, halfH, 0);
+                apexMarker.renderOrder = 12;
+                partsGroup.add(apexMarker);
+                dynamicPartRefs.apexMarker = apexMarker;
+
+                const apexAnchor = new THREE.Object3D();
+                apexAnchor.position.set(0, halfH + 0.25, 0);
+                partsGroup.add(apexAnchor);
+                addPartLabel('원뿔의 꼭짓점', apexAnchor, 'bg-rose-600 text-white border-white');
+                dynamicPartRefs.apexAnchor = apexAnchor;
+
+                const slantUnitGeom = new THREE.CylinderGeometry(0.048, 0.048, 1, 12);
+                const slantMat = new THREE.MeshBasicMaterial({ color: 0xb91c1c, depthTest: false });
+                const slantLine = new THREE.Mesh(slantUnitGeom, slantMat);
+                slantLine.renderOrder = 11;
+                updateLineBetween(slantLine, new THREE.Vector3(0, halfH, 0), new THREE.Vector3(R, -halfH, 0));
+                partsGroup.add(slantLine);
+                dynamicPartRefs.slantLine = slantLine;
+
+                const slantCmStr = numericSpec.active
+                    ? ` (약 ${formatNum(Math.sqrt(numericSpec.radiusCm ** 2 + numericSpec.heightCm ** 2))}cm)`
+                    : '';
+                const slantAnchor = new THREE.Object3D();
+                slantAnchor.position.set(R * 0.55, 0.05, 0);
+                partsGroup.add(slantAnchor);
+                addPartLabel(`모선${slantCmStr}`, slantAnchor, 'bg-red-700 text-white border-white');
+                dynamicPartRefs.slantAnchor = slantAnchor;
+
+                const botSyncGroup = new THREE.Group();
+                botSyncGroup.position.set(0, -halfH, R);
+                botSyncGroup.rotation.x = Math.PI / 2;
+                partsGroup.add(botSyncGroup);
+                dynamicPartRefs.botSyncGroup = botSyncGroup;
+
+                const radiusLine = createLineBetween(new THREE.Vector3(0, -R, 0.03), new THREE.Vector3(R, -R, 0.03), 0.032, 0x7c3aed);
+                const centerDot = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.08, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: 0x7c3aed, depthTest: false })
+                );
+                centerDot.position.set(0, -R, 0.03);
+                centerDot.renderOrder = 11;
+                botSyncGroup.add(radiusLine);
+                botSyncGroup.add(centerDot);
+
+                const radiusAnchor = new THREE.Object3D();
+                radiusAnchor.position.set(R * 0.55, -R, 0.06);
+                botSyncGroup.add(radiusAnchor);
+                addPartLabel(`반지름${rStr}`, radiusAnchor, 'bg-violet-600 text-white border-white');
+
+                const botBaseAnchor = new THREE.Object3D();
+                botBaseAnchor.position.set(-R * 0.35, -R * 1.35, 0.06);
+                botSyncGroup.add(botBaseAnchor);
+                addPartLabel('밑면', botBaseAnchor, 'bg-amber-700 text-white border-white');
+
+                const sideAnchor = new THREE.Object3D();
+                sideAnchor.position.set(-R * 0.35, -halfH * 0.25, R * 0.65);
+                partsGroup.add(sideAnchor);
+                addPartLabel('옆면', sideAnchor, 'bg-orange-600 text-white border-white');
+                dynamicPartRefs.sideAnchor = sideAnchor;
+
+            } else if (currentShapeType === 'sphere') {
+                const centerDot = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.11, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: 0xe11d48, depthTest: false })
+                );
+                centerDot.renderOrder = 12;
+                partsGroup.add(centerDot);
+
+                const centerAnchor = new THREE.Object3D();
+                centerAnchor.position.set(0, -0.25, 0);
+                partsGroup.add(centerAnchor);
+                addPartLabel('구의 중심', centerAnchor, 'bg-rose-600 text-white border-white');
+
+                const radiusLine = createLineBetween(new THREE.Vector3(0, 0, 0), new THREE.Vector3(R, 0, 0), 0.038, 0x7c3aed);
+                const rimDot = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.08, 16, 16),
+                    new THREE.MeshBasicMaterial({ color: 0x7c3aed, depthTest: false })
+                );
+                rimDot.position.set(R, 0, 0);
+                rimDot.renderOrder = 12;
+                partsGroup.add(radiusLine);
+                partsGroup.add(rimDot);
+
+                const radiusAnchor = new THREE.Object3D();
+                radiusAnchor.position.set(R * 0.55, 0.22, 0);
+                partsGroup.add(radiusAnchor);
+                addPartLabel(`구의 반지름${rStr}`, radiusAnchor, 'bg-violet-600 text-white border-white');
+
+                const surfaceAnchor = new THREE.Object3D();
+                surfaceAnchor.position.set(-R * 0.62, R * 0.55, R * 0.35);
+                partsGroup.add(surfaceAnchor);
+                addPartLabel('굽은 면', surfaceAnchor, 'bg-emerald-600 text-white border-white');
+            }
+        }
+
+        function updatePartsForUnfold(t) {
+            if (!partsGroup || worldSpec.isHypotenuse) return;
+
+            const R = worldSpec.radius;
+            const H = worldSpec.height;
+            const halfH = H / 2;
+
+            if (currentShapeType === 'cylinder') {
+                if (dynamicPartRefs.botSyncGroup) {
+                    dynamicPartRefs.botSyncGroup.rotation.x = (1 - t) * (Math.PI / 2);
+                }
+                if (dynamicPartRefs.topSyncGroup) {
+                    dynamicPartRefs.topSyncGroup.rotation.x = -(1 - t) * (Math.PI / 2);
+                }
+                if (dynamicPartRefs.heightGroup && dynamicPartRefs.heightAnchor) {
+                    const showH = t < 0.22;
+                    dynamicPartRefs.heightGroup.visible = showH;
+                    dynamicPartRefs.heightAnchor.visible = showH;
+                }
+                if (dynamicPartRefs.sideAnchor) {
+                    dynamicPartRefs.sideAnchor.position.set(0, 0, R + 0.06);
+                }
+            } else if (currentShapeType === 'cone') {
+                if (dynamicPartRefs.botSyncGroup) {
+                    dynamicPartRefs.botSyncGroup.rotation.x = (1 - t) * (Math.PI / 2);
+                }
+                if (dynamicPartRefs.heightGroup && dynamicPartRefs.heightAnchor) {
+                    const showH = t < 0.22;
+                    dynamicPartRefs.heightGroup.visible = showH;
+                    dynamicPartRefs.heightAnchor.visible = showH;
+                }
+
+                const slant = Math.sqrt(R * R + H * H);
+                const alpha0 = Math.asin(Math.min(0.9999, R / slant));
+                const alpha = alpha0 + (Math.PI / 2 - alpha0) * t;
+                const curR = slant * Math.sin(alpha);
+                const curH = slant * Math.cos(alpha);
+                const phiMax = (2 * Math.PI * R) / curR;
+
+                const rotX = t * (Math.PI / 2);
+                const cosR = Math.cos(rotX);
+                const sinR = Math.sin(rotX);
+
+                const yf = -curH * cosR - curR * sinR;
+                const zf = -curH * sinR + curR * cosR;
+                const offsetY = -halfH - yf;
+                const offsetZ = R - zf;
+
+                const apexPos = new THREE.Vector3(0, offsetY, offsetZ);
+                if (dynamicPartRefs.apexMarker) {
+                    dynamicPartRefs.apexMarker.position.copy(apexPos);
+                }
+                if (dynamicPartRefs.apexAnchor) {
+                    dynamicPartRefs.apexAnchor.position.set(apexPos.x, apexPos.y + 0.25, apexPos.z);
+                }
+
+                const phiSlant = (1 - t) * (Math.PI / 2) + t * (phiMax / 2);
+                const px = curR * Math.sin(phiSlant);
+                const py = -curH;
+                const pz = curR * Math.cos(phiSlant);
+                const rimPos = new THREE.Vector3(
+                    px,
+                    (py * cosR - pz * sinR) + offsetY,
+                    (py * sinR + pz * cosR) + offsetZ
+                );
+
+                if (dynamicPartRefs.slantLine) {
+                    updateLineBetween(dynamicPartRefs.slantLine, apexPos, rimPos);
+                }
+                if (dynamicPartRefs.slantAnchor) {
+                    dynamicPartRefs.slantAnchor.position.copy(apexPos).lerp(rimPos, 0.52);
+                    dynamicPartRefs.slantAnchor.position.x += 0.22;
+                }
+
+                if (dynamicPartRefs.sideAnchor) {
+                    const frontMid = new THREE.Vector3(
+                        0,
+                        (-curH * cosR - curR * sinR) + offsetY,
+                        (-curH * sinR + curR * cosR) + offsetZ
+                    );
+                    dynamicPartRefs.sideAnchor.position.copy(apexPos).lerp(frontMid, 0.55);
+                    dynamicPartRefs.sideAnchor.position.x -= 0.25 * (1 - t);
+                    dynamicPartRefs.sideAnchor.position.z += 0.06;
+                }
+            }
+
+            updateLabels2D();
+        }
+
+        function updateLabels2D() {
+            if (!camera || !renderer) {
+                document.querySelectorAll('.label-tag').forEach(el => el.classList.add('hidden'));
+                return;
+            }
+
+            const widthHalf = renderer.domElement.clientWidth / 2;
+            const heightHalf = renderer.domElement.clientHeight / 2;
+            const worldPos = new THREE.Vector3();
+
+            partLabelsData.forEach(item => {
+                if (!item.anchorObj) {
+                    item.el.classList.add('hidden');
+                    return;
+                }
+
+                if (item.isNumericDim) {
+                    if (!numericDimensionGroup || !numericDimensionGroup.visible) {
+                        item.el.classList.add('hidden');
+                        return;
+                    }
+                } else {
+                    if (!showParts || !partsGroup || !partsGroup.visible || !item.anchorObj.visible) {
+                        item.el.classList.add('hidden');
+                        return;
+                    }
+                }
+
+                item.anchorObj.updateMatrixWorld(true);
+                item.anchorObj.getWorldPosition(worldPos);
+                const proj = worldPos.project(camera);
+
+                if (proj.z > 1) {
+                    item.el.classList.add('hidden');
+                    return;
+                }
+
+                const sx = (proj.x * widthHalf) + widthHalf;
+                const sy = -(proj.y * heightHalf) + heightHalf;
+
+                item.el.style.left = `${sx}px`;
+                item.el.style.top = `${sy}px`;
+                item.el.classList.remove('hidden');
+            });
+        }
+
+        // ==========================================
+        // 3D 마우스/터치 자유 회전 및 클릭 감지 + WASD 이동
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+            keysPressed[e.key.toLowerCase()] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keysPressed[e.key.toLowerCase()] = false;
+        });
+
+        function handleWASDMovement() {
+            if (appState === 'START' || appState === 'DRAWING' || !camera) return;
+            const moveLeft = keysPressed['a'] || keysPressed['ㅁ'] || keysPressed['arrowleft'];
+            const moveRight = keysPressed['d'] || keysPressed['ㅇ'] || keysPressed['arrowright'];
+            const moveForward = keysPressed['w'] || keysPressed['ㅈ'] || keysPressed['arrowup'];
+            const moveBackward = keysPressed['s'] || keysPressed['ㄴ'] || keysPressed['arrowdown'];
+            const moveUp = keysPressed['q'] || keysPressed['ㅂ'];
+            const moveDown = keysPressed['e'] || keysPressed['ㄷ'];
+
+            if (moveLeft || moveRight || moveForward || moveBackward || moveUp || moveDown) {
+                isCameraTransitioning = false;
+                if (moveLeft) cameraSpherical.theta -= 0.024;
+                if (moveRight) cameraSpherical.theta += 0.024;
+                if (moveForward) cameraSpherical.radius = Math.max(5.5, cameraSpherical.radius - 0.14);
+                if (moveBackward) cameraSpherical.radius = Math.min(28, cameraSpherical.radius + 0.14);
+                if (moveUp) cameraSpherical.phi = Math.max(0.08, cameraSpherical.phi - 0.02);
+                if (moveDown) cameraSpherical.phi = Math.min(Math.PI - 0.15, cameraSpherical.phi + 0.02);
+                updateCameraPosition();
+            }
+        }
+
+        function setupThreeInteractions(domElement) {
+            const rotHandle = document.getElementById('ppt-rotate-handle');
+            if (rotHandle) {
+                rotHandle.addEventListener('mousedown', (e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    startPlaneRotateDrag(e.clientX, e.clientY);
+                });
+                rotHandle.addEventListener('touchstart', (e) => {
+                    if (e.touches.length === 1) {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        startPlaneRotateDrag(e.touches[0].clientX, e.touches[0].clientY);
+                    }
+                }, { passive: false });
+            }
+
+            domElement.addEventListener('mousedown', (e) => {
+                if (appState !== 'SELECT_AXIS' && appState !== 'INSPECTING' && appState !== 'SPINNING') return;
+                pointerDownPos = { x: e.clientX, y: e.clientY };
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+
+                if (appState === 'SELECT_AXIS' && !raycastAxis3D(e.clientX, e.clientY) && raycastPlaneShape3D(e.clientX, e.clientY)) {
+                    startPlaneRotateDrag(e.clientX, e.clientY);
+                    return;
+                }
+
+                isOrbiting = true;
+                isCameraTransitioning = false;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (isRotatingPlane) {
+                    updatePlaneRotateDrag(e.clientX, e.clientY);
+                    return;
+                }
+                if (isOrbiting) {
+                    const deltaX = e.clientX - previousMousePosition.x;
+                    const deltaY = e.clientY - previousMousePosition.y;
+
+                    cameraSpherical.theta -= deltaX * 0.008;
+                    cameraSpherical.phi = Math.max(0.08, Math.min(Math.PI - 0.2, cameraSpherical.phi - deltaY * 0.008));
+                    updateCameraPosition();
+
+                    previousMousePosition = { x: e.clientX, y: e.clientY };
+                } else if (appState === 'SELECT_AXIS') {
+                    handleAxisHover3D(e.clientX, e.clientY);
+                }
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (isRotatingPlane) {
+                    endPlaneRotateDrag();
+                    return;
+                }
+                if (!isOrbiting) return;
+                isOrbiting = false;
+                const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+                if (moveDist < 6) {
+                    if (appState === 'SELECT_AXIS') {
+                        handleAxisClick3D(e.clientX, e.clientY);
+                    } else if (appState === 'INSPECTING') {
+                        handle3DClick(e.clientX, e.clientY);
+                    }
+                }
+            });
+
+            domElement.addEventListener('wheel', (e) => {
+                if (appState !== 'SELECT_AXIS' && appState !== 'INSPECTING' && appState !== 'SPINNING') return;
+                e.preventDefault();
+                isCameraTransitioning = false;
+                cameraSpherical.radius = Math.max(5.5, Math.min(28, cameraSpherical.radius + e.deltaY * 0.01));
+                updateCameraPosition();
+            }, { passive: false });
+
+            domElement.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1 && (appState === 'SELECT_AXIS' || appState === 'INSPECTING' || appState === 'SPINNING')) {
+                    const tx = e.touches[0].clientX;
+                    const ty = e.touches[0].clientY;
+                    pointerDownPos = { x: tx, y: ty };
+                    previousMousePosition = { x: tx, y: ty };
+
+                    if (appState === 'SELECT_AXIS' && !raycastAxis3D(tx, ty) && raycastPlaneShape3D(tx, ty)) {
+                        startPlaneRotateDrag(tx, ty);
+                        return;
+                    }
+
+                    isOrbiting = true;
+                    isCameraTransitioning = false;
+                }
+            }, { passive: true });
+
+            domElement.addEventListener('touchmove', (e) => {
+                if (isRotatingPlane && e.touches.length === 1) {
+                    updatePlaneRotateDrag(e.touches[0].clientX, e.touches[0].clientY);
+                    return;
+                }
+                if (isOrbiting && e.touches.length === 1) {
+                    const deltaX = e.touches[0].clientX - previousMousePosition.x;
+                    const deltaY = e.touches[0].clientY - previousMousePosition.y;
+
+                    cameraSpherical.theta -= deltaX * 0.009;
+                    cameraSpherical.phi = Math.max(0.2, Math.min(Math.PI - 0.2, cameraSpherical.phi - deltaY * 0.009));
+                    updateCameraPosition();
+
+                    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+            }, { passive: true });
+
+            domElement.addEventListener('touchend', (e) => {
+                if (isRotatingPlane) {
+                    endPlaneRotateDrag();
+                    return;
+                }
+                if (!isOrbiting) return;
+                isOrbiting = false;
+                if (e.changedTouches.length > 0) {
+                    const t = e.changedTouches[0];
+                    const moveDist = Math.hypot(t.clientX - pointerDownPos.x, t.clientY - pointerDownPos.y);
+                    if (moveDist < 8) {
+                        if (appState === 'SELECT_AXIS') {
+                            handleAxisClick3D(t.clientX, t.clientY);
+                        } else if (appState === 'INSPECTING') {
+                            handle3DClick(t.clientX, t.clientY);
+                        }
+                    }
+                }
+            });
+        }
+
+        function raycastPlaneShape3D(clientX, clientY) {
+            if (!planeFillMesh || !camera) return false;
+            const rect = renderer.domElement.getBoundingClientRect();
+            const mouse = new THREE.Vector2(
+                ((clientX - rect.left) / rect.width) * 2 - 1,
+                -((clientY - rect.top) / rect.height) * 2 + 1
+            );
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, camera);
+            return raycaster.intersectObject(planeFillMesh).length > 0;
+        }
+
+        function raycastAxis3D(clientX, clientY) {
+            if (!axisHitMeshes.length || !camera) return null;
+            const rect = renderer.domElement.getBoundingClientRect();
+            const mouse = new THREE.Vector2(
+                ((clientX - rect.left) / rect.width) * 2 - 1,
+                -((clientY - rect.top) / rect.height) * 2 + 1
+            );
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(axisHitMeshes);
+            return hits.length > 0 ? hits[0].object.userData.axisCandidate : null;
+        }
+
+        function handleAxisHover3D(clientX, clientY) {
+            const hitAx = raycastAxis3D(clientX, clientY);
+            const newId = hitAx ? hitAx.id : null;
+            if (hoveredAxisId !== newId) {
+                hoveredAxisId = newId;
+                updateAxisVisuals();
+            }
+            if (newId) {
+                renderer.domElement.style.cursor = 'pointer';
+            } else if (raycastPlaneShape3D(clientX, clientY)) {
+                renderer.domElement.style.cursor = 'grab';
+            } else {
+                renderer.domElement.style.cursor = 'default';
+            }
+        }
+
+        function handleAxisClick3D(clientX, clientY) {
+            const hitAx = raycastAxis3D(clientX, clientY);
+            if (hitAx) {
+                selectedAxis = hitAx;
+                updateAxisVisuals();
+                updatePlaneOverlays2D();
+            }
+        }
+
+        function handle3DClick(clientX, clientY) {
+            if (!latheMesh || !camera) return;
+            const rect = renderer.domElement.getBoundingClientRect();
+            const mouse = new THREE.Vector2(
+                ((clientX - rect.left) / rect.width) * 2 - 1,
+                -((clientY - rect.top) / rect.height) * 2 + 1
+            );
+
+            const raycaster = new THREE.Raycaster();
+            raycaster.setFromCamera(mouse, camera);
+
+            const targets = [latheMesh];
+            if (topCapMesh) targets.push(topCapMesh);
+            if (bottomCapMesh) targets.push(bottomCapMesh);
+
+            const intersects = raycaster.intersectObjects(targets);
+            if (intersects.length > 0) {
+                toggleUnfold();
+            }
+        }
+
+        // ==========================================
+        // 메인 애니메이션 루프 및 반응형 리사이즈
+        // ==========================================
+        function animate() {
+            requestAnimationFrame(animate);
+
+            handleWASDMovement();
+
+            if (isCameraTransitioning && camera) {
+                const lerpFactor = 0.075;
+                const dR = targetCameraSpherical.radius - cameraSpherical.radius;
+                const dT = targetCameraSpherical.theta - cameraSpherical.theta;
+                const dP = targetCameraSpherical.phi - cameraSpherical.phi;
+                const dU = targetCameraUpAngle - currentCameraUpAngle;
+
+                if (Math.abs(dR) < 0.005 && Math.abs(dT) < 0.003 && Math.abs(dP) < 0.003 && Math.abs(dU) < 0.003) {
+                    cameraSpherical = { ...targetCameraSpherical };
+                    currentCameraUpAngle = targetCameraUpAngle;
+                    isCameraTransitioning = false;
+                } else {
+                    cameraSpherical.radius += dR * lerpFactor;
+                    cameraSpherical.theta += dT * lerpFactor;
+                    cameraSpherical.phi += dP * lerpFactor;
+                    currentCameraUpAngle += dU * lerpFactor;
+                }
+                updateCameraPosition();
+            }
+
+            if (appState === 'SELECT_AXIS') {
+                updatePlaneOverlays2D();
+            }
+
+            if (appState === 'SPINNING' && shapeGroup && !isSpinPaused) {
+                spinAngle += 0.06 * spinSpeedMultiplier;
+                if (spinAngle >= Math.PI * 2) {
+                    spinAngle = Math.PI * 2;
+                    completeSpinTransition();
+                } else {
+                    createSolidMeshes(spinAngle);
+                    if (revolvingMesh) revolvingMesh.rotation.y = spinAngle;
+                    updateSpinTimelineUI();
+                }
+            }
+
+            if (appState === 'INSPECTING') {
+                if (Math.abs(unfoldProgress - targetUnfold) > 0.004) {
+                    unfoldProgress += (targetUnfold - unfoldProgress) * 0.12;
+                    if (Math.abs(unfoldProgress - targetUnfold) <= 0.004) {
+                        unfoldProgress = targetUnfold;
+                    }
+                    updateUnfoldGeometry(unfoldProgress);
+                    if (revolvingMesh) revolvingMesh.visible = (unfoldProgress < 0.03);
+                }
+                updateLabels2D();
+            }
+
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        function resizeAll() {
+            const container = document.getElementById('stage-container');
+            if (!container) return;
+
+            drawCanvas.width = container.clientWidth;
+            drawCanvas.height = container.clientHeight;
+
+            if (appState === 'DRAWING') {
+                render2DCanvas();
+            }
+
+            if (renderer && camera) {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            }
+        }
+
+        window.addEventListener('resize', resizeAll);
+        window.onload = function () {
+            resizeAll();
+            animate();
+        };
+    </script>
+</body>
+</html>
